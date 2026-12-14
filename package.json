@@ -1,0 +1,66 @@
+{
+  "name": "lastown-unified-ecosystem",
+  "version": "2.0.0",
+  "description": "Offline-first Lastown POS and Guest House platform",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check.js",
+    "dist:win": "npx --yes electron-builder --win nsis",
+    "mobile:guesthouse:sync": "cd mobile/guesthouse && npx cap sync android",
+    "mobile:admin:sync": "cd mobile/admin && npx cap sync android",
+    "mobile:guesthouse:open": "cd mobile/guesthouse && npx cap open android",
+    "mobile:admin:open": "cd mobile/admin && npx cap open android"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.1",
+    "electron": "^35.7.5"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "build": {
+    "appId": "za.co.lastown.pos",
+    "productName": "Lastown Unified POS",
+    "files": [
+      "**/*",
+      "!mobile/**",
+      "!tests/**",
+      "!docs/**",
+      "!*.db",
+      "!*.db-shm",
+      "!*.db-wal",
+      "!node_modules/.cache/**",
+      "!.env",
+      "!**/.env",
+      "!**/*.db",
+      "!**/*.db-shm",
+      "!**/*.db-wal"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Lastown-Unified-POS-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0 <23"
+  }
+}

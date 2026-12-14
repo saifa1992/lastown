@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MutualElite - Administrator Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col justify-between p-4 sm:p-6 select-none">
+
+    <!-- Top Header -->
+    <header class="max-w-5xl w-full mx-auto pt-1 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="font-bold text-xl tracking-tight">Mutual<span class="text-indigo-400">Elite</span></h1>
+            <p class="text-xs text-slate-400">Administrator Hub • Choose System to Open</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">Administrator</span>
+            <button type="button" onclick="MutualEliteGuestHouseClient.logout()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white">Sign out</button>
+        </div>
+    </header>
+
+    <!-- Main Two-Tab Chooser -->
+    <main class="max-w-5xl w-full mx-auto my-6 space-y-6">
+        <!-- Live Guest House Snapshot -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p id="gh-status-line" class="text-xs sm:text-sm font-semibold text-emerald-400">
+                Guest House: 6 Rooms • Day Rest R150 • Night R350
+            </p>
+            <p id="gh-sub-line" class="text-xs text-slate-400">
+                Tap a tab below to launch
+            </p>
+        </div>
+
+        <!-- Two Big Side-by-Side Tabs: Left (Lastown Braai House) & Right (Guest House) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Left Big Tab: Lastown Braai House (Opens POS Back Office) -->
+            <button type="button" onclick="openLastownBackOffice()"
+                class="group text-left bg-slate-900 hover:bg-slate-800/95 active:scale-[0.99] border-2 border-slate-800 hover:border-amber-500 rounded-3xl p-7 sm:p-9 min-h-[220px] flex flex-col justify-between transition shadow-2xl">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                        POS Back Office
+                    </span>
+                    <span class="text-sm font-bold text-amber-400 group-hover:translate-x-1 transition-transform">
+                        Open →
+                    </span>
+                </div>
+
+                <div class="my-4">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                        Lastown Braai House
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-2">
+                        Open the Lastown POS Back Office for products, stock adjustments, reports, and operators.
+                    </p>
+                </div>
+
+                <div class="text-[11px] font-mono text-amber-300/90 truncate">
+                    Target: <span id="lastown-target-preview">../index.html?workspace=BackOffice&amp;brand=Lastown%20Braai%20House</span>
+                </div>
+            </button>
+
+            <!-- Right Big Tab: Guest House -->
+            <a href="guesthouse.html"
+                class="group text-left bg-slate-900 hover:bg-slate-800/95 active:scale-[0.99] border-2 border-slate-800 hover:border-indigo-500 rounded-3xl p-7 sm:p-9 min-h-[220px] flex flex-col justify-between transition shadow-2xl">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                        6 Rooms • POS
+                    </span>
+                    <span class="text-sm font-bold text-indigo-400 group-hover:translate-x-1 transition-transform">
+                        Open →
+                    </span>
+                </div>
+
+                <div class="my-4">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                        Guest House
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-2">
+                        Manage 6 rooms, check-ins, room availability alerts, status updates, and Day Rest (R150) / Night (R350) earnings.
+                    </p>
+                </div>
+
+                <div class="text-[11px] font-mono text-indigo-300/90 truncate">
+                    Target: guesthouse.html
+                </div>
+            </a>
+        </div>
+
+        <!-- Configurable POS Back Office Path -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="flex-1">
+                <label for="lastown-path-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    Lastown POS Back Office Path / URL
+                </label>
+                <input type="text" id="lastown-path-input"
+                    class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <button type="button" onclick="saveLastownPath()"
+                class="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shrink-0 transition">
+                Save Path
+            </button>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-5xl w-full mx-auto pb-1 text-center text-[11px] text-slate-500">
+        MutualElite • C:\Users\USER\Desktop\MutualElite\Guesthouse
+    </footer>
+
+    <script src="../guesthouse-api-client.js"></script>
+    <script>
+        const GH_STORAGE_KEY = 'mutualelite_guesthouse_6rooms_v1';
+        const LASTOWN_PATH_KEY = 'mutualelite_lastown_backoffice_url_v1';
+        const DEFAULT_LASTOWN_URL = '../index.html?workspace=BackOffice&brand=Lastown%20Braai%20House';
+
+        function getLastownUrl() {
+            return localStorage.getItem(LASTOWN_PATH_KEY) || DEFAULT_LASTOWN_URL;
+        }
+
+        function refreshPreview() {
+            const url = getLastownUrl();
+            document.getElementById('lastown-path-input').value = url;
+            document.getElementById('lastown-target-preview').textContent = url;
+        }
+
+        function saveLastownPath() {
+            const input = document.getElementById('lastown-path-input').value.trim();
+            const finalUrl = input || DEFAULT_LASTOWN_URL;
+            localStorage.setItem(LASTOWN_PATH_KEY, finalUrl);
+            refreshPreview();
+            alert(`Saved Lastown Back Office target:\n${finalUrl}`);
+        }
+
+        function openLastownBackOffice() {
+            if (location.protocol === 'file:') window.location.href = getLastownUrl();
+            else alert('The full POS Back Office runs on the Windows Electron terminal. This Android app provides remote administration and Guest House visibility.');
+        }
+
+        async function loadGuestHouseSummary() {
+            try {
+                let session = null;
+                if (location.protocol === 'file:' && window.posApi) session = await window.posApi.getSessionUser();
+                else session = JSON.parse(localStorage.getItem('lastown_session_user') || 'null');
+                if (!session || session.role !== 'Administrator') {
+                    location.replace(location.protocol === 'file:' ? '../login.html' : '/mobile/login?app=admin'); return;
+                }
+                const result = await MutualEliteGuestHouseClient.loadState();
+                const data = result.state;
+                const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+                const bookings = Array.isArray(data.bookings) ? data.bookings : [];
+                const avail = rooms.filter(r => r.status === 'Available').length;
+                const earned = bookings.reduce((sum, b) => sum + Number(b.amount || 0), 0);
+                document.getElementById('gh-status-line').textContent = `Guest House: ${avail} / ${rooms.length} Rooms Available • Earned R${earned.toFixed(2)}`;
+                document.getElementById('gh-sub-line').textContent = `Cashier: ${data.cashierName || 'Cashier 1'} • ${bookings.length} bookings${result.online ? '' : ' • Offline snapshot'}`;
+            } catch (error) { document.getElementById('gh-sub-line').textContent = error.message || 'Unable to load live summary.'; }
+        }
+        refreshPreview();
+        loadGuestHouseSummary();
+    </script>
+</body>
+</html>

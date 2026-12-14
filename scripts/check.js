@@ -1,0 +1,3 @@
+const fs=require('node:fs');const path=require('node:path');const cp=require('node:child_process');
+const root=path.resolve(__dirname,'..');const files=[];function walk(d){for(const x of fs.readdirSync(d,{withFileTypes:true})){if(['node_modules','android','release'].includes(x.name))continue;const p=path.join(d,x.name);if(x.isDirectory())walk(p);else if(/\.js$/.test(x.name))files.push(p);}}
+walk(root);let failed=false;for(const file of files){const r=cp.spawnSync(process.execPath,['--check',file],{encoding:'utf8'});if(r.status!==0){failed=true;console.error(r.stderr||r.stdout);}}console.log(`${files.length} JavaScript files checked; ${failed?'failures found':'syntax OK'}`);process.exit(failed?1:0);

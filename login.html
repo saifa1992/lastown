@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MutualElite - Operator Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex items-center justify-center p-4 select-none">
+
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
+        <!-- Header -->
+        <div class="px-7 py-6 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+            <div>
+                <h1 class="font-bold text-2xl tracking-tight">Mutual<span class="text-indigo-400">Elite</span></h1>
+                <p class="text-xs text-slate-400 mt-0.5">Terminal #01 • Operator Authentication</p>
+            </div>
+            <button type="button" onclick="openUnlockModal()"
+                class="text-xs font-semibold text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-xl hover:bg-rose-500/10 transition">
+                Exit Kiosk
+            </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLogin(event)" class="p-7 space-y-5">
+            <div>
+                <label for="username-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                    Username
+                </label>
+                <select id="username-select" onchange="handleUserChange()"
+                    class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-2xl text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <!-- Populated from SQLite users -->
+                </select>
+                <p id="selected-role-hint" class="text-[11px] text-indigo-300 mt-1.5">
+                    Role: Administrator
+                </p>
+            </div>
+
+            <div>
+                <label for="password-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                    Password
+                </label>
+                <input type="password" id="password-input" required placeholder="Enter password"
+                    class="w-full px-4 py-3 bg-slate-950 border border-slate-700 rounded-2xl text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <p id="login-error" class="text-xs text-rose-400 font-medium min-h-[18px]"></p>
+
+            <button type="submit" id="login-submit-btn"
+                class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold rounded-2xl shadow-lg shadow-indigo-950/60 transition text-sm">
+                Sign In
+            </button>
+        </form>
+    </div>
+
+    <!-- Admin Password Unlock Modal (for Kiosk Exit) -->
+    <div id="unlock-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white text-slate-800 rounded-2xl max-w-xs w-full shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm">Admin Kiosk Unlock</h3>
+                <button type="button" onclick="closeUnlockModal()" class="text-slate-400 hover:text-white text-xs font-medium">
+                    Close
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-500">Enter Administrator password to exit kiosk mode.</p>
+                <input type="password" id="kiosk-pin-input" placeholder="Enter Admin password"
+                    onkeydown="if(event.key==='Enter') submitKioskUnlock()"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <div class="flex justify-end space-x-2">
+                    <button type="button" onclick="closeUnlockModal()" class="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl">
+                        Cancel
+                    </button>
+                    <button type="button" onclick="submitKioskUnlock()" class="px-3.5 py-2 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl">
+                        Unlock & Exit
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let usersList = [];
+
+        window.onload = async function () {
+            if (window.posApi && typeof window.posApi.getUsers === 'function') {
+                try {
+                    const loaded = await window.posApi.getUsers();
+                    if (Array.isArray(loaded)) usersList = loaded;
+                } catch {
+                    usersList = [];
+                }
+            }
+
+            let activeUsers = usersList.filter(u => Number(u.active) === 1);
+            if (!activeUsers.some(u => String(u.name || '').toLowerCase() === 'administrator')) {
+                const defaultAdmin = { id: 1, name: 'Administrator', role: 'Administrator', active: 1 };
+                activeUsers = [defaultAdmin, ...activeUsers];
+                if (!usersList.some(u => String(u.name || '').toLowerCase() === 'administrator')) {
+                    usersList = [defaultAdmin, ...usersList];
+                }
+            }
+
+            const selectEl = document.getElementById('username-select');
+            selectEl.replaceChildren();
+            activeUsers.forEach(u => {
+                const option = document.createElement('option');
+                option.value = String(u.id);
+                option.textContent = `${u.name} (${u.role})`;
+                selectEl.appendChild(option);
+            });
+
+            const adminUser = activeUsers.find(u => u.role === 'Administrator' || String(u.name || '').toLowerCase() === 'administrator');
+            if (adminUser) {
+                selectEl.value = String(adminUser.id);
+            }
+
+            handleUserChange();
+            document.getElementById('password-input').focus();
+
+            if (window.posApi && typeof window.posApi.onUnlockPrompt === 'function') {
+                window.posApi.onUnlockPrompt(() => openUnlockModal());
+            }
+        };
+
+        function handleUserChange() {
+            const selectEl = document.getElementById('username-select');
+            const selectedId = Number(selectEl.value);
+            const user = usersList.find(u => Number(u.id) === selectedId);
+            const hintEl = document.getElementById('selected-role-hint');
+
+            hintEl.textContent = user
+                ? `Role: ${user.role}${user.role === 'Administrator' ? ' • Full POS & Back Office Access' : ' • POS Counter Sales Access'}`
+                : 'Role: Administrator • Full POS & Back Office Access';
+            document.getElementById('login-error').textContent = '';
+            document.getElementById('password-input').value = '';
+            document.getElementById('password-input').focus();
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const selectEl = document.getElementById('username-select');
+            const userId = Number(selectEl.value) || 1;
+            const selectedUser = usersList.find(u => Number(u.id) === userId);
+            const username = selectedUser ? selectedUser.name : 'Administrator';
+            const password = document.getElementById('password-input').value;
+            const errEl = document.getElementById('login-error');
+
+            if (!password) {
+                errEl.textContent = 'Please enter your password.';
+                return;
+            }
+
+            if (window.posApi && typeof window.posApi.login === 'function') {
+                const res = await window.posApi.login({ userId, username, password });
+                if (!res || !res.ok) {
+                    errEl.textContent = (res && res.message) || 'Invalid username or password.';
+                    document.getElementById('password-input').value = '';
+                    document.getElementById('password-input').focus();
+                }
+            } else {
+                errEl.textContent = 'Electron bridge not available.';
+            }
+        }
+
+        function openUnlockModal() {
+            const modal = document.getElementById('unlock-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const input = document.getElementById('kiosk-pin-input');
+            input.value = '';
+            input.focus();
+        }
+
+        function closeUnlockModal() {
+            const modal = document.getElementById('unlock-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function submitKioskUnlock() {
+            const pin = document.getElementById('kiosk-pin-input').value;
+            if (window.posApi && typeof window.posApi.verifyPin === 'function') {
+                const ok = await window.posApi.verifyPin(pin);
+                if (!ok) {
+                    alert('Invalid Administrator password.');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

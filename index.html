@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MutualElite - Point of Sale & Back Office</title>
+    <script src="pos-web-api.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-printable, #receipt-printable * {
+                visibility: visible;
+            }
+            #receipt-printable {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Slide-out Navigation Drawer Backdrop -->
+    <div id="nav-backdrop" onclick="toggleNavDrawer()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-40 transition-opacity"></div>
+
+    <!-- Slide-out Navigation Drawer -->
+    <nav id="nav-drawer" class="fixed top-0 left-0 bottom-0 w-72 bg-slate-900 text-white z-50 transform -translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+            <div>
+                <h2 class="font-bold text-lg tracking-tight">Mutual<span class="text-indigo-400">Elite</span></h2>
+                <p id="drawer-operator-label" class="text-xs text-slate-400">Terminal #01 • Administrator</p>
+            </div>
+            <button onclick="toggleNavDrawer()" class="text-slate-400 hover:text-white text-sm font-medium px-2 py-1 rounded-lg hover:bg-slate-800 transition">
+                Close
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-3 px-3 space-y-1 text-sm font-medium">
+            <button id="nav-btn-Sales" onclick="handleMenuClick('Sales')" class="nav-drawer-btn w-full text-left px-4 py-2.5 rounded-xl bg-indigo-600 text-white transition">
+                Sales
+            </button>
+            <button id="nav-btn-Receipts" onclick="handleMenuClick('Receipts')" class="nav-drawer-btn w-full text-left px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                Receipts
+            </button>
+            <button id="nav-btn-Shift" onclick="handleMenuClick('Shift')" class="nav-drawer-btn w-full text-left px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                Shift
+            </button>
+            <button id="nav-btn-Items" onclick="handleMenuClick('Items')" class="nav-drawer-btn w-full text-left px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                Items
+            </button>
+            <button id="nav-btn-Settings" onclick="handleMenuClick('Settings')" class="nav-drawer-btn w-full text-left px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                Settings
+            </button>
+            <div class="border-t border-slate-800 my-2 pt-2 space-y-1">
+                <button id="nav-btn-Back Office" onclick="handleMenuClick('Back Office')" class="nav-drawer-btn w-full text-left px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    Back Office
+                </button>
+                <button id="nav-btn-Apps" onclick="handleMenuClick('Apps')" class="nav-drawer-btn w-full text-left px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    Apps
+                </button>
+                <button id="nav-btn-Support" onclick="handleMenuClick('Support')" class="nav-drawer-btn w-full text-left px-4 py-2.5 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white transition">
+                    Support
+                </button>
+            </div>
+        </div>
+
+        <div class="p-3 border-t border-slate-800 space-y-1">
+            <button onclick="logoutToLoginPage()" class="w-full text-left px-4 py-2.5 rounded-xl text-amber-300 hover:bg-amber-500/10 font-semibold text-sm transition">
+                Log Out (Login Screen)
+            </button>
+            <button onclick="openUnlockModal()" class="w-full text-left px-4 py-2.5 rounded-xl text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 font-semibold text-sm transition">
+                Unlock / Exit Kiosk
+            </button>
+        </div>
+    </nav>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md z-10 shrink-0">
+        <div class="flex items-center space-x-3">
+            <button onclick="toggleNavDrawer()" aria-label="Open Navigation Menu" class="p-2 rounded-xl hover:bg-slate-800 text-slate-200 hover:text-white transition flex flex-col justify-center items-center space-y-1.5">
+                <span class="block w-5 h-0.5 bg-current rounded-full"></span>
+                <span class="block w-5 h-0.5 bg-current rounded-full"></span>
+                <span class="block w-5 h-0.5 bg-current rounded-full"></span>
+            </button>
+
+            <div>
+                <div class="flex items-center space-x-2">
+                    <h1 class="font-bold text-lg leading-tight tracking-tight">Mutual<span class="text-indigo-400">Elite</span></h1>
+                    <span id="workspace-mode-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-600/30 text-indigo-300 border border-indigo-500/40">
+                        POS Register
+                    </span>
+                </div>
+                <p id="header-operator-subtitle" class="text-xs text-slate-400">Terminal #01 • Operator: Administrator</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2 sm:space-x-3">
+            <button id="header-switch-btn" onclick="switchWorkspace('Back Office')" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                Back Office
+            </button>
+            <button onclick="logoutToLoginPage()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                Log Out
+            </button>
+            <button onclick="toggleHistoryModal()" class="flex items-center space-x-2 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-sm font-medium transition">
+                <span>Orders</span>
+                <span id="order-count-badge" class="bg-indigo-600 text-white text-xs px-2 py-0.5 rounded-full">0</span>
+            </button>
+            <div class="hidden md:flex flex-col text-right text-xs text-slate-400">
+                <span id="live-date" class="font-medium text-slate-200"></span>
+                <span id="live-time"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- WORKSPACE 1: POS REGISTER (SALES)                                     -->
+    <!-- ===================================================================== -->
+    <main id="pos-workspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- Left Section: Product Catalog -->
+        <section class="flex-1 flex flex-col h-full overflow-hidden p-3 sm:p-5">
+
+            <!-- Search Bar -->
+            <div class="flex flex-col sm:flex-row gap-3 mb-4 shrink-0">
+                <div class="relative flex-1">
+                    <input type="text" id="search-input" placeholder="Search items by name or SKU..."
+                        class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm transition">
+                </div>
+            </div>
+
+            <!-- Category Pills -->
+            <div id="category-tabs" class="flex space-x-2 overflow-x-auto pb-2 mb-3 shrink-0">
+                <!-- Injected via JS -->
+            </div>
+
+            <!-- Product Grid -->
+            <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 overflow-y-auto pr-1 pb-20 lg:pb-4 flex-1 content-start">
+                <!-- Product Cards injected via JS -->
+            </div>
+        </section>
+
+        <!-- Right Section: Current Order / Cart -->
+        <aside id="cart-panel" class="fixed inset-x-0 bottom-0 lg:static lg:w-[400px] xl:w-[440px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shadow-2xl lg:shadow-none z-20 transition-transform duration-300 h-[85vh] lg:h-full translate-y-[calc(100%-68px)] lg:translate-y-0 rounded-t-3xl lg:rounded-none">
+
+            <div onclick="toggleMobileCart()" class="lg:hidden flex items-center justify-between px-5 py-4 bg-slate-900 text-white rounded-t-3xl cursor-pointer shrink-0">
+                <div class="flex items-center space-x-3">
+                    <span class="font-semibold text-sm">Current Order</span>
+                    <span id="mobile-cart-count" class="bg-indigo-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span id="mobile-cart-total" class="font-bold text-base">R0.00</span>
+                    <span id="mobile-chevron" class="text-xs text-slate-400 transition-transform">▲</span>
+                </div>
+            </div>
+
+            <div class="hidden lg:flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+                <div>
+                    <h2 class="font-bold text-slate-800 text-base">Current Order</h2>
+                    <p class="text-xs text-slate-400" id="current-order-id">Order #1001</p>
+                </div>
+                <button onclick="clearCart()" class="text-xs font-medium text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg transition">
+                    <span>Clear</span>
+                </button>
+            </div>
+
+            <div id="cart-items-container" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+
+            <div class="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 shrink-0 space-y-3">
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-slate-500"><span>Discount (%)</span></span>
+                    <input type="number" id="discount-input" min="0" max="100" value="0" onchange="updateTotals()"
+                        class="w-20 text-right px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="space-y-1.5 text-sm border-t border-slate-200/80 pt-2.5">
+                    <div class="flex justify-between text-slate-500">
+                        <span>Excl. VAT</span>
+                        <span id="subtotal-amount" class="font-medium text-slate-700">R0.00</span>
+                    </div>
+                    <div class="flex justify-between text-slate-500">
+                        <span>Discount</span>
+                        <span id="discount-amount" class="font-medium text-emerald-600">-R0.00</span>
+                    </div>
+                    <div class="flex justify-between text-slate-500">
+                        <span>VAT (15% Incl.)</span>
+                        <span id="tax-amount" class="font-medium text-slate-700">R0.00</span>
+                    </div>
+                    <div class="flex justify-between text-lg font-bold text-slate-900 pt-2 border-t border-slate-200">
+                        <span>Total</span>
+                        <span id="total-amount" class="text-indigo-600">R0.00</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                    <button type="button" onclick="selectPaymentMethod('Card')" id="pay-Card" class="payment-btn active-pay bg-indigo-600 text-white border border-indigo-600 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center transition">
+                        <span>Card</span>
+                    </button>
+                    <button type="button" onclick="selectPaymentMethod('Cash')" id="pay-Cash" class="payment-btn bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center transition">
+                        <span>Cash</span>
+                    </button>
+                    <button type="button" onclick="selectPaymentMethod('Mobile')" id="pay-Mobile" class="payment-btn bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center transition">
+                        <span>QR / Mobile</span>
+                    </button>
+                </div>
+
+                <div id="cash-tendered-box" class="hidden bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between text-sm">
+                    <div>
+                        <label class="text-xs text-slate-500 block">Cash Received</label>
+                        <input type="number" id="cash-received-input" step="0.01" placeholder="0.00" oninput="calculateChange()"
+                            class="w-28 font-bold text-slate-800 focus:outline-none text-base">
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-slate-500 block">Change Due</span>
+                        <span id="change-due-amount" class="font-bold text-emerald-600 text-base">R0.00</span>
+                    </div>
+                </div>
+
+                <button onclick="processCheckout()" id="checkout-btn" disabled
+                    class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-md shadow-indigo-200 disabled:shadow-none transition flex items-center justify-center text-base">
+                    <span>Complete Payment</span>
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- WORKSPACE 2: BACK OFFICE (ADMINISTRATOR ONLY)                         -->
+    <!-- ===================================================================== -->
+    <section id="backoffice-workspace" class="hidden flex-1 flex-col overflow-hidden bg-slate-100">
+
+        <div class="bg-white border-b border-slate-200 px-4 sm:px-6 pt-3 shrink-0 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Back Office Management</h2>
+                    <p class="text-xs text-slate-500">Administrator workspace • Categories, VAT-inclusive items, stock adjustments, reporting & users</p>
+                </div>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    Administrator Only
+                </span>
+            </div>
+
+            <div id="bo-tabs-bar" class="flex space-x-1 overflow-x-auto">
+                <button onclick="setBackOfficeTab('Dashboard')" id="bo-tab-Dashboard" class="bo-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap transition">
+                    Dashboard
+                </button>
+                <button onclick="setBackOfficeTab('Documents')" id="bo-tab-Documents" class="bo-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    Documents
+                </button>
+                <button onclick="setBackOfficeTab('Products')" id="bo-tab-Products" class="bo-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    Products
+                </button>
+                <button onclick="setBackOfficeTab('Price Lists')" id="bo-tab-Price Lists" class="bo-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    Price Lists
+                </button>
+                <button onclick="setBackOfficeTab('Stock')" id="bo-tab-Stock" class="bo-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    Stock
+                </button>
+                <button onclick="setBackOfficeTab('Reporting')" id="bo-tab-Reporting" class="bo-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    Reporting
+                </button>
+                <button onclick="setBackOfficeTab('Users & Security')" id="bo-tab-Users & Security" class="bo-tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap transition">
+                    Users & Security
+                </button>
+            </div>
+        </div>
+
+        <div id="bo-content-area" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6"></div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-20 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center transform translate-x-[150%] transition-transform duration-300 z-[70]">
+        <span id="toast-message">Action completed</span>
+    </div>
+
+    <!-- Modal 1: Receipt Modal -->
+    <div id="receipt-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-emerald-600 text-white p-4 text-center">
+                <h3 class="font-bold text-lg">Payment Successful!</h3>
+                <p class="text-xs text-emerald-100">Transaction recorded</p>
+            </div>
+            <div id="receipt-printable" class="p-6 overflow-y-auto font-mono text-xs text-slate-700 space-y-3 bg-white">
+                <div class="text-center border-b border-dashed border-slate-300 pb-3">
+                    <h4 class="font-bold text-base text-slate-900 uppercase">MutualElite</h4>
+                    <p class="text-slate-500">Terminal #01 • Point of Sale</p>
+                    <p id="rec-operator" class="text-slate-500"></p>
+                    <p id="rec-date" class="mt-1 text-slate-600"></p>
+                    <p id="rec-id" class="font-bold text-slate-800"></p>
+                </div>
+                <div id="rec-items" class="space-y-1.5 border-b border-dashed border-slate-300 pb-3"></div>
+                <div class="space-y-1">
+                    <div class="flex justify-between"><span>Excl. VAT:</span><span id="rec-subtotal"></span></div>
+                    <div class="flex justify-between"><span>Discount:</span><span id="rec-discount"></span></div>
+                    <div class="flex justify-between"><span>VAT (15% Incl.):</span><span id="rec-tax"></span></div>
+                    <div class="flex justify-between font-bold text-sm text-slate-900 pt-1 border-t border-slate-200">
+                        <span>TOTAL PAID:</span><span id="rec-total"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-500 pt-1">
+                        <span>Payment Method:</span><span id="rec-method" class="font-semibold text-slate-700"></span>
+                    </div>
+                    <div id="rec-cash-row" class="hidden justify-between text-slate-500">
+                        <span>Change Given:</span><span id="rec-change" class="font-semibold text-slate-700"></span>
+                    </div>
+                </div>
+                <div class="text-center pt-3 border-t border-dashed border-slate-300 text-slate-400">
+                    <p>Thank you for choosing MutualElite!</p>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 grid grid-cols-2 gap-2">
+                <button onclick="window.print()" class="py-2.5 px-4 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-semibold">Print</button>
+                <button onclick="closeReceiptModal()" class="py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Order History Modal -->
+    <div id="history-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Completed Transactions</h3>
+                <button onclick="toggleHistoryModal()" class="text-slate-400 hover:text-white text-sm font-medium">Close</button>
+            </div>
+            <div id="history-list" class="p-6 overflow-y-auto space-y-3 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Admin PIN Unlock Modal -->
+    <div id="unlock-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-4 z-[70]">
+        <div class="bg-white rounded-2xl max-w-xs w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Admin Unlock</h3>
+                <button onclick="closeUnlockModal()" class="text-slate-400 hover:text-white text-sm font-medium">Close</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-500">Enter Administrator password to unlock and exit MutualElite kiosk mode.</p>
+                <input type="password" id="pin-input" placeholder="Enter Admin password"
+                    onkeydown="if(event.key==='Enter') submitAdminPin()"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <div class="flex justify-end space-x-2">
+                    <button type="button" onclick="closeUnlockModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                    <button type="button" onclick="submitAdminPin()" class="px-4 py-2 text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl">Unlock & Exit</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const TAX_RATE = 0.15;
+        const escapeHtml = (value) => String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+
+        let categoriesList = [];
+        let products = [];
+        let stockAdjustments = [];
+        let terminalUsers = [];
+        let currentUser = { id: 1, name: 'Administrator', role: 'Administrator', can_exit_kiosk: 1, active: 1 };
+
+        let cart = [];
+        let orderHistory = [];
+        let orderCounter = 1001;
+        let selectedCategory = 'All';
+        let selectedPaymentMethod = 'Card';
+        let isMobileCartOpen = false;
+        let currentWorkspace = 'Sales';
+        let activeBackOfficeTab = 'Dashboard';
+
+        let priceLists = [
+            { id: 1, name: 'Standard Retail (Walk-in)', multiplier: 1.00, active: true, description: 'Default counter & walk-in VAT-inclusive pricing' },
+            { id: 2, name: 'Trade / Wholesale Tier', multiplier: 0.85, active: true, description: '15% trade discount tier' },
+            { id: 3, name: 'Bulk / Account Tier', multiplier: 0.90, active: false, description: '10% volume account tier' }
+        ];
+
+        let backOfficeDocs = [];
+
+        function isAdmin() {
+            return Boolean(currentUser && currentUser.role === 'Administrator');
+        }
+
+        function getPosBridge() {
+            return window.posApi || window.posWebApi || null;
+        }
+
+        function normalizeArray(value, fallback = []) {
+            if (Array.isArray(value)) return value;
+            if (value && Array.isArray(value.data)) return value.data;
+            if (value && Array.isArray(value.items)) return value.items;
+            return fallback;
+        }
+
+        function toNumber(val, fallback = 0) {
+            if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
+            if (typeof val === 'string') {
+                const cleaned = parseFloat(val.replace(/[^0-9.-]+/g, ''));
+                return Number.isFinite(cleaned) ? cleaned : fallback;
+            }
+            return fallback;
+        }
+
+        function getOrderGross(order) {
+            if (!order || typeof order !== 'object') return 0;
+            return toNumber(
+                order.total ??
+                order.grandTotal ??
+                order.grand_total ??
+                order.grossTotal ??
+                order.gross_total ??
+                order.subtotal ??
+                order.subTotal ??
+                0
+            );
+        }
+
+        function getOrderVat(order, gross) {
+            if (!order || typeof order !== 'object') return 0;
+            const explicitVat =
+                order.taxVal ??
+                order.tax_val ??
+                order.vat ??
+                order.vatAmount ??
+                order.vat_amount ??
+                order.tax;
+
+            if (explicitVat !== undefined && explicitVat !== null && explicitVat !== '') {
+                const parsed = toNumber(explicitVat, NaN);
+                if (Number.isFinite(parsed)) return parsed;
+            }
+
+            return gross - (gross / (1 + TAX_RATE));
+        }
+
+        function getSalesTotals(orders = orderHistory) {
+            const list = Array.isArray(orders) ? orders : [];
+            let totalRevenue = 0;
+            let totalTax = 0;
+
+            for (const ord of list) {
+                const gross = getOrderGross(ord);
+                const vat = getOrderVat(ord, gross);
+                totalRevenue += gross;
+                totalTax += vat;
+            }
+
+            return { totalRevenue, totalTax, orderCount: list.length };
+        }
+
+        window.onload = async function () {
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            const posBridge = getPosBridge();
+
+            if (posBridge && typeof posBridge.getSessionUser === 'function') {
+                const sessionUser = await posBridge.getSessionUser();
+                if (sessionUser) currentUser = sessionUser;
+            }
+            if (posBridge && typeof posBridge.getCategories === 'function') {
+                categoriesList = normalizeArray(await posBridge.getCategories(), categoriesList);
+            }
+            if (posBridge && typeof posBridge.getProducts === 'function') {
+                products = normalizeArray(await posBridge.getProducts(), products);
+            }
+            if (posBridge && typeof posBridge.getOrders === 'function') {
+                orderHistory = normalizeArray(await posBridge.getOrders(), orderHistory);
+                orderCounter = 1001 + orderHistory.length;
+                const countBadge = document.getElementById('order-count-badge');
+                const orderIdEl = document.getElementById('current-order-id');
+                if (countBadge) countBadge.textContent = orderHistory.length;
+                if (orderIdEl) orderIdEl.textContent = `Order #${orderCounter}`;
+            }
+            if (isAdmin() && posBridge) {
+                if (typeof posBridge.getUsers === 'function') {
+                    terminalUsers = normalizeArray(await posBridge.getUsers(), terminalUsers);
+                }
+                if (typeof posBridge.getStockAdjustments === 'function') {
+                    stockAdjustments = normalizeArray(await posBridge.getStockAdjustments(), stockAdjustments);
+                }
+            }
+
+            applyRolePermissions();
+            renderCategories();
+            renderProducts();
+            renderCart();
+            if (currentWorkspace === 'Back Office' && isAdmin()) {
+                renderBackOfficeTab();
+            }
+
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) {
+                searchInput.addEventListener('input', () => renderProducts());
+            }
+
+            if (posBridge && typeof posBridge.onUnlockPrompt === 'function') {
+                posBridge.onUnlockPrompt(() => openUnlockModal());
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const brandParam = params.get('brand');
+            const subtitleEl = document.getElementById('header-operator-subtitle');
+            if (brandParam && subtitleEl && currentUser) {
+                subtitleEl.textContent =
+                    `${brandParam} • Operator: ${currentUser.name} (${currentUser.role})`;
+            }
+            if (params.get('workspace') === 'BackOffice') {
+                if (isAdmin()) {
+                    switchWorkspace('Back Office');
+                } else {
+                    showToast('Back Office is restricted to Administrator only.');
+                }
+            }
+        };
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-date').textContent = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+            document.getElementById('live-time').textContent = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        async function logoutToLoginPage() {
+            const posBridge = getPosBridge();
+            if (posBridge && typeof posBridge.logout === 'function') {
+                await posBridge.logout();
+            }
+        }
+
+        function applyRolePermissions() {
+            if (!currentUser) return;
+            const admin = isAdmin();
+
+            document.getElementById('header-operator-subtitle').textContent =
+                `Terminal #01 • Operator: ${currentUser.name} (${currentUser.role})`;
+            document.getElementById('drawer-operator-label').textContent =
+                `Terminal #01 • ${currentUser.name} (${currentUser.role})`;
+
+            const boHeaderBtn = document.getElementById('header-switch-btn');
+            const boNavBtn = document.getElementById('nav-btn-Back Office');
+            const itemsNavBtn = document.getElementById('nav-btn-Items');
+            const settingsNavBtn = document.getElementById('nav-btn-Settings');
+            const shiftNavBtn = document.getElementById('nav-btn-Shift');
+
+            if (admin) {
+                boHeaderBtn.classList.remove('hidden');
+                boNavBtn.classList.remove('hidden');
+                itemsNavBtn.classList.remove('hidden');
+                settingsNavBtn.classList.remove('hidden');
+                shiftNavBtn.classList.remove('hidden');
+            } else {
+                boHeaderBtn.classList.add('hidden');
+                boNavBtn.classList.add('hidden');
+                itemsNavBtn.classList.add('hidden');
+                settingsNavBtn.classList.add('hidden');
+                shiftNavBtn.classList.add('hidden');
+                if (currentWorkspace === 'Back Office') {
+                    switchWorkspace('Sales');
+                }
+            }
+        }
+
+        function switchWorkspace(target) {
+            if (target === 'Back Office' && !isAdmin()) {
+                showToast('Back Office is restricted to Administrator only.');
+                return;
+            }
+
+            currentWorkspace = target;
+            const posEl = document.getElementById('pos-workspace');
+            const boEl = document.getElementById('backoffice-workspace');
+            const badge = document.getElementById('workspace-mode-badge');
+            const switchBtn = document.getElementById('header-switch-btn');
+
+            document.querySelectorAll('.nav-drawer-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('text-slate-300');
+            });
+
+            if (target === 'Back Office') {
+                posEl.classList.add('hidden');
+                boEl.classList.remove('hidden');
+                boEl.classList.add('flex');
+                badge.textContent = 'Back Office';
+                switchBtn.textContent = 'Return to POS';
+                switchBtn.onclick = () => switchWorkspace('Sales');
+
+                const boNav = document.getElementById('nav-btn-Back Office');
+                if (boNav) {
+                    boNav.classList.remove('text-slate-300');
+                    boNav.classList.add('bg-indigo-600', 'text-white');
+                }
+                renderBackOfficeTab();
+            } else {
+                boEl.classList.add('hidden');
+                boEl.classList.remove('flex');
+                posEl.classList.remove('hidden');
+                badge.textContent = 'POS Register';
+                switchBtn.textContent = 'Back Office';
+                switchBtn.onclick = () => switchWorkspace('Back Office');
+
+                const salesNav = document.getElementById('nav-btn-Sales');
+                if (salesNav) {
+                    salesNav.classList.remove('text-slate-300');
+                    salesNav.classList.add('bg-indigo-600', 'text-white');
+                }
+                renderCategories();
+                renderProducts();
+            }
+        }
+
+        function setBackOfficeTab(tabName) {
+            if (!isAdmin()) {
+                showToast('Back Office is restricted to Administrator only.');
+                return;
+            }
+            activeBackOfficeTab = tabName;
+            document.querySelectorAll('.bo-tab-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-600', 'text-indigo-600');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+            const activeBtn = document.getElementById(`bo-tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-slate-500');
+                activeBtn.classList.add('border-indigo-600', 'text-indigo-600');
+            }
+            renderBackOfficeTab();
+        }
+
+        function renderBackOfficeTab() {
+            if (!isAdmin()) return;
+
+            const container = document.getElementById('bo-content-area');
+            const { totalRevenue, totalTax } = getSalesTotals(orderHistory);
+            const totalStockUnits = products.reduce((sum, p) => sum + toNumber(p.stock_qty, 0), 0);
+            const stockRetailValue = products.reduce((sum, p) => sum + (toNumber(p.price, 0) * toNumber(p.stock_qty, 0)), 0);
+            const lowStockItems = products.filter(p => toNumber(p.stock_qty, 0) <= 5);
+
+            if (activeBackOfficeTab === 'Dashboard') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Gross Sales (VAT Incl.)</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1">R${totalRevenue.toFixed(2)}</p>
+                            <p class="text-xs text-emerald-600 mt-1">${orderHistory.length} completed orders</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">VAT Included (15%)</p>
+                            <p class="text-2xl font-bold text-indigo-600 mt-1">R${totalTax.toFixed(2)}</p>
+                            <p class="text-xs text-slate-500 mt-1">Extracted VAT total</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Inventory Retail Value</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1">R${stockRetailValue.toFixed(2)}</p>
+                            <p class="text-xs text-slate-500 mt-1">${totalStockUnits} units across ${products.length} items</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Categories Configured</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1">${categoriesList.length}</p>
+                            <p class="text-xs text-slate-500 mt-1">${lowStockItems.length} low stock items</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="font-bold text-sm text-slate-800">Recent POS Transactions</h3>
+                                <button onclick="setBackOfficeTab('Reporting')" class="text-xs font-semibold text-indigo-600 hover:underline">Full Report</button>
+                            </div>
+                            <div class="p-4 space-y-2.5">
+                                ${orderHistory.length === 0
+                                    ? '<p class="text-xs text-slate-400 py-6 text-center">No sales recorded yet.</p>'
+                                    : orderHistory.slice(0, 5).map(ord => `
+                                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                                            <div>
+                                                <p class="font-bold text-xs text-slate-800">${escapeHtml(ord.id)} • ${escapeHtml(ord.paymentMethod || 'Card')}</p>
+                                                <p class="text-[11px] text-slate-400">${escapeHtml(ord.date || '')} • ${ord.operatorName || 'Administrator'}</p>
+                                            </div>
+                                            <span class="font-bold text-sm text-slate-900">R${getOrderGross(ord).toFixed(2)}</span>
+                                        </div>
+                                    `).join('')
+                                }
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                                <h3 class="font-bold text-sm text-slate-800">Recent Stock Adjustments</h3>
+                                <button onclick="setBackOfficeTab('Stock')" class="text-xs font-semibold text-indigo-600 hover:underline">Adjust Stock</button>
+                            </div>
+                            <div class="p-4 space-y-2.5">
+                                ${stockAdjustments.length === 0
+                                    ? '<p class="text-xs text-slate-400 py-6 text-center">No stock adjustments recorded yet.</p>'
+                                    : stockAdjustments.slice(0, 5).map(adj => `
+                                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+                                            <div>
+                                                <p class="font-bold text-xs text-slate-800">${escapeHtml(adj.product_name)} • ${escapeHtml(adj.reason)}</p>
+                                                <p class="text-[11px] text-slate-400">${escapeHtml(adj.created_at)} • Delta: ${adj.qty_change >= 0 ? '+' : ''}${adj.qty_change}</p>
+                                            </div>
+                                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">
+                                                Qty: ${adj.new_stock_qty}
+                                            </span>
+                                        </div>
+                                    `).join('')
+                                }
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (activeBackOfficeTab === 'Documents') {
+                const salesDocs = orderHistory.map(o => ({
+                    id: o.id,
+                    type: 'POS Receipt',
+                    reference: `${o.paymentMethod || 'Card'} (${o.operatorName || 'Cashier'})`,
+                    date: o.date,
+                    status: 'Paid',
+                    total: getOrderGross(o)
+                }));
+                const allDocs = [...salesDocs, ...backOfficeDocs];
+
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-base text-slate-800">Documents</h3>
+                                <p class="text-xs text-slate-400">POS receipts and back office documents</p>
+                            </div>
+                            <button onclick="createDraftDocument()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition">
+                                + New Document
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-5 py-3">Document #</th>
+                                        <th class="px-5 py-3">Type</th>
+                                        <th class="px-5 py-3">Reference</th>
+                                        <th class="px-5 py-3">Date</th>
+                                        <th class="px-5 py-3">Status</th>
+                                        <th class="px-5 py-3 text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${allDocs.length === 0
+                                        ? '<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">No documents available yet.</td></tr>'
+                                        : allDocs.map(doc => `
+                                            <tr class="hover:bg-slate-50">
+                                                <td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(doc.id)}</td>
+                                                <td class="px-5 py-3.5 text-slate-600">${escapeHtml(doc.type)}</td>
+                                                <td class="px-5 py-3.5 text-slate-500">${escapeHtml(doc.reference)}</td>
+                                                <td class="px-5 py-3.5 text-slate-500">${escapeHtml(doc.date)}</td>
+                                                <td class="px-5 py-3.5"><span class="px-2 py-0.5 rounded-md font-semibold bg-emerald-50 text-emerald-700">${escapeHtml(doc.status)}</span></td>
+                                                <td class="px-5 py-3.5 text-right font-bold text-slate-900">R${Number(doc.total).toFixed(2)}</td>
+                                            </tr>
+                                        `).join('')
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (activeBackOfficeTab === 'Products') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="space-y-6">
+                            <!-- Add Category -->
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                                <div>
+                                    <h3 class="font-bold text-base text-slate-800">Add Category</h3>
+                                    <p class="text-xs text-slate-400 mt-0.5">Create categories manually for the POS & Back Office</p>
+                                </div>
+                                <form onsubmit="handleAddCategory(event)" class="flex gap-2">
+                                    <input type="text" id="new-cat-name" required placeholder="e.g. Beverages"
+                                        class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition">
+                                        Add
+                                    </button>
+                                </form>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    ${categoriesList.length === 0
+                                        ? '<span class="text-xs text-slate-400">No categories added yet.</span>'
+                                        : categoriesList.map(c => `
+                                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 text-slate-700 px-3 py-1 rounded-full">
+                                                <span>${escapeHtml(c.name)}</span>
+                                                <button type="button" onclick="handleDeleteCategory(${c.id})" class="text-rose-500 hover:text-rose-700 font-bold">×</button>
+                                            </span>
+                                        `).join('')
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Add Product -->
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                                <div>
+                                    <h3 class="font-bold text-base text-slate-800">Add New Item</h3>
+                                    <p class="text-xs text-slate-400 mt-0.5">Price is the final VAT-inclusive selling price (e.g. R20.00)</p>
+                                </div>
+                                <form onsubmit="handleAddProductBo(event)" class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Item Name</label>
+                                        <input type="text" id="bo-prod-name" required placeholder="Enter item name"
+                                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Category</label>
+                                        <select id="bo-prod-cat" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                                            ${categoriesList.length === 0
+                                                ? '<option value="">Create a category first</option>'
+                                                : categoriesList.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('')
+                                            }
+                                        </select>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Selling Price Incl. VAT (R)</label>
+                                            <input type="number" id="bo-prod-price" step="0.01" min="0.01" required placeholder="20.00"
+                                                class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Opening Stock</label>
+                                            <input type="number" id="bo-prod-stock" min="0" value="0" required
+                                                class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                        </div>
+                                    </div>
+                                    <button type="submit" ${categoriesList.length === 0 ? 'disabled' : ''}
+                                        class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition">
+                                        + Save Item
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Catalog Table -->
+                        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                            <div class="px-5 py-4 border-b border-slate-100">
+                                <h3 class="font-bold text-base text-slate-800">Items Catalog (${products.length})</h3>
+                                <p class="text-xs text-slate-400">All prices shown are final VAT-inclusive selling prices</p>
+                            </div>
+                            <div class="overflow-x-auto flex-1">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                                        <tr>
+                                            <th class="px-5 py-3">SKU</th>
+                                            <th class="px-5 py-3">Item Name</th>
+                                            <th class="px-5 py-3">Category</th>
+                                            <th class="px-5 py-3 text-right">Price (Incl. VAT)</th>
+                                            <th class="px-5 py-3 text-right">Stock</th>
+                                            <th class="px-5 py-3 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${products.length === 0
+                                            ? '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400">No items added yet. Create a category and add your first item.</td></tr>'
+                                            : products.map(p => `
+                                                <tr class="hover:bg-slate-50">
+                                                    <td class="px-5 py-3.5 font-mono font-semibold text-slate-600">${escapeHtml(p.sku)}</td>
+                                                    <td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(p.name)}</td>
+                                                    <td class="px-5 py-3.5 text-slate-500">${escapeHtml(p.category)}</td>
+                                                    <td class="px-5 py-3.5 text-right font-bold text-indigo-600">R${Number(p.price).toFixed(2)}</td>
+                                                    <td class="px-5 py-3.5 text-right font-semibold text-slate-700">${p.stock_qty ?? 0}</td>
+                                                    <td class="px-5 py-3.5 text-right">
+                                                        <button type="button" onclick="handleEditProductPrice(${p.id}, ${Number(p.price)})"
+                                                            class="text-xs font-semibold text-indigo-600 hover:underline">
+                                                            Edit Price
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            `).join('')
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (activeBackOfficeTab === 'Price Lists') {
+                container.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="font-bold text-base text-slate-800">Price Lists</h3>
+                            <p class="text-xs text-slate-400">Manage pricing tiers across your items</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            ${priceLists.map(pl => `
+                                <div class="bg-white rounded-2xl border ${pl.active ? 'border-indigo-400' : 'border-slate-200'} p-5 shadow-sm flex flex-col justify-between">
+                                    <div>
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-xs font-bold uppercase tracking-wider ${pl.active ? 'text-indigo-600' : 'text-slate-400'}">
+                                                ${pl.active ? 'Active' : 'Inactive'}
+                                            </span>
+                                            <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
+                                                ${Math.round(pl.multiplier * 100)}% of Base
+                                            </span>
+                                        </div>
+                                        <h4 class="font-bold text-slate-900 text-base mt-2">${escapeHtml(pl.name)}</h4>
+                                        <p class="text-xs text-slate-500 mt-1">${escapeHtml(pl.description)}</p>
+                                    </div>
+                                    <div class="mt-4 pt-3 border-t border-slate-100 flex justify-end">
+                                        <button onclick="togglePriceList(${pl.id})" class="text-xs font-semibold text-indigo-600 hover:underline">
+                                            ${pl.active ? 'Disable' : 'Enable'}
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (activeBackOfficeTab === 'Stock') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Dedicated Adjust Stock Form -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                            <div>
+                                <h3 class="font-bold text-base text-slate-800">Adjust Stock</h3>
+                                <p class="text-xs text-slate-400 mt-0.5">Select reason: Received Stock, Damaged, Loss, or Inventory Count</p>
+                            </div>
+                            <form onsubmit="handleStockAdjustmentSubmit(event)" class="space-y-3.5">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Select Item</label>
+                                    <select id="adj-product-id" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                                        ${products.length === 0
+                                            ? '<option value="">No items available</option>'
+                                            : products.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (Current: ${p.stock_qty ?? 0})</option>`).join('')
+                                        }
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Adjustment Reason</label>
+                                    <select id="adj-reason" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                                        <option value="Received Stock">Received Stock</option>
+                                        <option value="Damaged">Damaged</option>
+                                        <option value="Loss">Loss</option>
+                                        <option value="Inventory Count">Inventory Count</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Quantity / Count Value</label>
+                                    <input type="number" id="adj-qty" min="0" required placeholder="0"
+                                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Notes (Optional)</label>
+                                    <input type="text" id="adj-note" placeholder="e.g. Delivery note # or count reference"
+                                        class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                </div>
+                                <button type="submit" ${products.length === 0 ? 'disabled' : ''}
+                                    class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition">
+                                    Apply Stock Adjustment
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Current Stock & Adjustment Log -->
+                        <div class="lg:col-span-2 space-y-6">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="px-5 py-4 border-b border-slate-100">
+                                    <h3 class="font-bold text-base text-slate-800">Current Stock Levels</h3>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                                            <tr>
+                                                <th class="px-5 py-3">SKU</th>
+                                                <th class="px-5 py-3">Item</th>
+                                                <th class="px-5 py-3">Category</th>
+                                                <th class="px-5 py-3 text-right">On-Hand Qty</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            ${products.length === 0
+                                                ? '<tr><td colspan="4" class="px-5 py-6 text-center text-slate-400">No items in stock yet.</td></tr>'
+                                                : products.map(p => `
+                                                    <tr class="hover:bg-slate-50">
+                                                        <td class="px-5 py-3.5 font-mono text-slate-600">${escapeHtml(p.sku)}</td>
+                                                        <td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(p.name)}</td>
+                                                        <td class="px-5 py-3.5 text-slate-500">${escapeHtml(p.category)}</td>
+                                                        <td class="px-5 py-3.5 text-right font-bold text-slate-900">${p.stock_qty ?? 0}</td>
+                                                    </tr>
+                                                `).join('')
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="px-5 py-4 border-b border-slate-100">
+                                    <h3 class="font-bold text-base text-slate-800">Stock Adjustment History</h3>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs">
+                                        <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                                            <tr>
+                                                <th class="px-5 py-3">Date</th>
+                                                <th class="px-5 py-3">Item</th>
+                                                <th class="px-5 py-3">Reason</th>
+                                                <th class="px-5 py-3 text-right">Change</th>
+                                                <th class="px-5 py-3 text-right">New Qty</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-100">
+                                            ${stockAdjustments.length === 0
+                                                ? '<tr><td colspan="5" class="px-5 py-6 text-center text-slate-400">No adjustments recorded yet.</td></tr>'
+                                                : stockAdjustments.map(adj => `
+                                                    <tr class="hover:bg-slate-50">
+                                                        <td class="px-5 py-3.5 text-slate-500">${escapeHtml(adj.created_at)}</td>
+                                                        <td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(adj.product_name)}</td>
+                                                        <td class="px-5 py-3.5"><span class="px-2 py-0.5 rounded-md font-semibold bg-slate-100 text-slate-700">${escapeHtml(adj.reason)}</span></td>
+                                                        <td class="px-5 py-3.5 text-right font-bold ${adj.qty_change >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${adj.qty_change >= 0 ? '+' : ''}${adj.qty_change}</td>
+                                                        <td class="px-5 py-3.5 text-right font-bold text-slate-900">${adj.new_stock_qty}</td>
+                                                    </tr>
+                                                `).join('')
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (activeBackOfficeTab === 'Reporting') {
+                const byMethod = { Card: 0, Cash: 0, Mobile: 0 };
+                orderHistory.forEach(o => {
+                    const m = o.paymentMethod || 'Card';
+                    byMethod[m] = (byMethod[m] || 0) + getOrderGross(o);
+                });
+
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase text-slate-400">Card Payments</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1">R${(byMethod.Card || 0).toFixed(2)}</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase text-slate-400">Cash Tendered</p>
+                            <p class="text-2xl font-bold text-emerald-600 mt-1">R${(byMethod.Cash || 0).toFixed(2)}</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase text-slate-400">QR / Mobile Payments</p>
+                            <p class="text-2xl font-bold text-indigo-600 mt-1">R${(byMethod.Mobile || 0).toFixed(2)}</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <h3 class="font-bold text-base text-slate-800 mb-1">Sales Summary</h3>
+                        <p class="text-xs text-slate-400 mb-4">Terminal #01 totals (VAT-inclusive selling prices)</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                            <div class="p-3 rounded-xl bg-slate-50">
+                                <span class="text-xs text-slate-500 block">Transactions</span>
+                                <span class="font-bold text-slate-900">${orderHistory.length}</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50">
+                                <span class="text-xs text-slate-500 block">Net Excl. VAT</span>
+                                <span class="font-bold text-slate-900">R${(totalRevenue - totalTax).toFixed(2)}</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50">
+                                <span class="text-xs text-slate-500 block">15% VAT Included</span>
+                                <span class="font-bold text-slate-900">R${totalTax.toFixed(2)}</span>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50">
+                                <span class="text-xs text-slate-500 block">Gross Total</span>
+                                <span class="font-bold text-indigo-600">R${totalRevenue.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (activeBackOfficeTab === 'Users & Security') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                            <div class="px-5 py-4 border-b border-slate-100">
+                                <h3 class="font-bold text-base text-slate-800">Operators & Cashiers (${terminalUsers.length})</h3>
+                                <p class="text-xs text-slate-400">Cashiers can only access POS sales; Back Office is Administrator only</p>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                                        <tr>
+                                            <th class="px-5 py-3">Username</th>
+                                            <th class="px-5 py-3">Role</th>
+                                            <th class="px-5 py-3">Kiosk Exit</th>
+                                            <th class="px-5 py-3">Status</th>
+                                            <th class="px-5 py-3 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${terminalUsers.map(u => {
+                                            const isAdminUser = u.role === 'Administrator';
+                                            const isActive = Number(u.active) === 1;
+                                            return `
+                                                <tr class="hover:bg-slate-50">
+                                                    <td class="px-5 py-3.5 font-bold text-slate-800">${escapeHtml(u.name)}</td>
+                                                    <td class="px-5 py-3.5">
+                                                        <span class="px-2 py-0.5 rounded-md font-semibold ${isAdminUser ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'}">
+                                                            ${escapeHtml(u.role)}
+                                                        </span>
+                                                    </td>
+                                                    <td class="px-5 py-3.5">
+                                                        <span class="px-2 py-0.5 rounded-md font-semibold ${Number(u.can_exit_kiosk) === 1 ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-500'}">
+                                                            ${Number(u.can_exit_kiosk) === 1 ? 'Allowed' : 'Restricted'}
+                                                        </span>
+                                                    </td>
+                                                    <td class="px-5 py-3.5">
+                                                        <span class="px-2 py-0.5 rounded-md font-semibold ${isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                                                            ${isActive ? 'Active' : 'Disabled'}
+                                                        </span>
+                                                    </td>
+                                                    <td class="px-5 py-3.5 text-right space-x-2">
+                                                        <button onclick="handleToggleUserActive(${u.id})" class="text-xs font-semibold text-indigo-600 hover:underline">
+                                                            ${isActive ? 'Disable' : 'Enable'}
+                                                        </button>
+                                                        ${!isAdminUser ? `
+                                                            <button onclick="handleDeleteUser(${u.id})" class="text-xs font-semibold text-rose-600 hover:underline">
+                                                                Remove
+                                                            </button>
+                                                        ` : ''}
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="space-y-6">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                                <div>
+                                    <h3 class="font-bold text-base text-slate-800">Add New Cashier</h3>
+                                    <p class="text-xs text-slate-400 mt-0.5">Create Cashier username and password</p>
+                                </div>
+                                <form onsubmit="handleAddUser(event)" class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Cashier Username</label>
+                                        <input type="text" id="new-user-name" required placeholder="Enter cashier username"
+                                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password (Min 4 Chars)</label>
+                                        <input type="password" id="new-user-password" minlength="4" required placeholder="Create password"
+                                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    </div>
+                                    <label class="flex items-center space-x-2 text-xs text-slate-600 pt-0.5">
+                                        <input type="checkbox" id="new-user-kiosk-exit" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                                        <span>Allow unlocking / exiting kiosk mode</span>
+                                    </label>
+                                    <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition">
+                                        + Add Cashier
+                                    </button>
+                                </form>
+                            </div>
+
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                                <div>
+                                    <h3 class="font-bold text-base text-slate-800">Change Administrator Password</h3>
+                                    <p class="text-xs text-slate-400 mt-0.5">Default password is 1234</p>
+                                </div>
+                                <form onsubmit="handleChangeAdminPassword(event)" class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Current Password</label>
+                                        <input type="password" id="admin-current-password" required placeholder="Current password"
+                                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">New Password (Min 4 Chars)</label>
+                                        <input type="password" id="admin-new-password" minlength="4" required placeholder="New password"
+                                            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    </div>
+                                    <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition">
+                                        Update Password
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- CATEGORY, ITEM & STOCK ACTIONS ---
+        async function handleAddCategory(e) {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            const name = document.getElementById('new-cat-name').value.trim();
+            try {
+                categoriesList = normalizeArray(await posBridge.addCategory(name), categoriesList);
+                e.target.reset();
+                renderCategories();
+                renderBackOfficeTab();
+                showToast(`Category "${name}" added`);
+            } catch (err) {
+                showToast(err.message || 'Could not add category');
+            }
+        }
+
+        async function handleDeleteCategory(id) {
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            try {
+                categoriesList = normalizeArray(await posBridge.deleteCategory(id), categoriesList);
+                renderCategories();
+                renderBackOfficeTab();
+                showToast('Category removed');
+            } catch (err) {
+                showToast(err.message || 'Could not remove category');
+            }
+        }
+
+        async function handleAddProductBo(e) {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            const name = document.getElementById('bo-prod-name').value.trim();
+            const category = document.getElementById('bo-prod-cat').value;
+            const price = parseFloat(document.getElementById('bo-prod-price').value);
+            const stockQty = parseInt(document.getElementById('bo-prod-stock').value, 10) || 0;
+            const sku = `ME-${Date.now().toString().slice(-4)}`;
+
+            try {
+                const saved = await posBridge.addProduct({ sku, name, price, category, stock_qty: stockQty });
+                if (saved && typeof saved === 'object') products.unshift(saved);
+                if (typeof posBridge.getCategories === 'function') {
+                    categoriesList = normalizeArray(await posBridge.getCategories(), categoriesList);
+                }
+                e.target.reset();
+                renderCategories();
+                renderProducts();
+                renderBackOfficeTab();
+                showToast(`Added "${name}"`);
+            } catch (err) {
+                showToast(err.message || 'Could not add item');
+            }
+        }
+
+        async function handleEditProductPrice(productId, currentPrice) {
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            const item = products.find(p => p.id === productId);
+            const label = item ? item.name : 'item';
+            const raw = prompt(`Enter new VAT-inclusive selling price (R) for "${label}":`, Number(currentPrice).toFixed(2));
+            if (raw === null) return;
+
+            const nextPrice = parseFloat(raw);
+            if (!Number.isFinite(nextPrice) || nextPrice <= 0) {
+                showToast('Enter a valid price greater than R0.00');
+                return;
+            }
+
+            try {
+                products = normalizeArray(await posBridge.updateProductPrice(productId, nextPrice), products);
+                renderProducts();
+                renderBackOfficeTab();
+                showToast(`Updated price for "${label}" to R${nextPrice.toFixed(2)}`);
+            } catch (err) {
+                showToast(err.message || 'Could not update price');
+            }
+        }
+
+        async function handleStockAdjustmentSubmit(e) {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            const productId = Number(document.getElementById('adj-product-id').value);
+            const reason = document.getElementById('adj-reason').value;
+            const quantity = Number(document.getElementById('adj-qty').value);
+            const note = document.getElementById('adj-note').value.trim();
+
+            try {
+                const result = await posBridge.adjustStock({ productId, reason, quantity, note });
+                if (result && Array.isArray(result.products)) products = result.products;
+                if (result && Array.isArray(result.adjustments)) stockAdjustments = result.adjustments;
+                e.target.reset();
+                renderProducts();
+                renderBackOfficeTab();
+                showToast(`Stock updated (${reason})`);
+            } catch (err) {
+                showToast(err.message || 'Stock adjustment failed');
+            }
+        }
+
+        async function handleAddUser(e) {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            const name = document.getElementById('new-user-name').value.trim();
+            const password = document.getElementById('new-user-password').value;
+            const canExitKiosk = document.getElementById('new-user-kiosk-exit').checked;
+
+            try {
+                await posBridge.addUser({ name, role: 'Cashier', password, can_exit_kiosk: canExitKiosk });
+                terminalUsers = normalizeArray(await posBridge.getUsers(), terminalUsers);
+                e.target.reset();
+                renderBackOfficeTab();
+                showToast(`Added Cashier: ${name}`);
+            } catch (err) {
+                showToast(err.message || 'Could not add cashier');
+            }
+        }
+
+        async function handleChangeAdminPassword(e) {
+            e.preventDefault();
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            const currentPassword = document.getElementById('admin-current-password').value;
+            const newPassword = document.getElementById('admin-new-password').value;
+            const adminAccount = terminalUsers.find(u => u.role === 'Administrator');
+            const targetId = adminAccount ? adminAccount.id : currentUser.id;
+
+            try {
+                await posBridge.changePassword({ userId: targetId, currentPassword, newPassword });
+                e.target.reset();
+                showToast('Administrator password updated');
+            } catch (err) {
+                showToast(err.message || 'Failed to update password');
+            }
+        }
+
+        async function handleToggleUserActive(userId) {
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            try {
+                terminalUsers = normalizeArray(await posBridge.toggleUserActive(userId), terminalUsers);
+                renderBackOfficeTab();
+                showToast('Operator status updated');
+            } catch (err) {
+                showToast(err.message || 'Action blocked');
+            }
+        }
+
+        async function handleDeleteUser(userId) {
+            if (!isAdmin()) return;
+            const posBridge = getPosBridge();
+            try {
+                terminalUsers = normalizeArray(await posBridge.deleteUser(userId), terminalUsers);
+                renderBackOfficeTab();
+                showToast('Cashier account removed');
+            } catch (err) {
+                showToast(err.message || 'Could not remove user');
+            }
+        }
+
+        function togglePriceList(id) {
+            priceLists = priceLists.map(pl => pl.id === id ? { ...pl, active: !pl.active } : pl);
+            renderBackOfficeTab();
+            showToast('Price list updated');
+        }
+
+        function createDraftDocument() {
+            const nextNum = backOfficeDocs.length + 1;
+            backOfficeDocs.unshift({
+                id: `DOC-2026-0${nextNum}`,
+                type: 'Back Office Document',
+                reference: `REF-${100 + nextNum}`,
+                date: new Date().toLocaleDateString(),
+                status: 'Draft',
+                total: 0.00
+            });
+            renderBackOfficeTab();
+            showToast('Document created');
+        }
+
+        // --- CATALOG RENDERING ---
+        function renderCategories() {
+            const names = categoriesList.map(c => c.name);
+            const categories = ['All', ...names];
+            const container = document.getElementById('category-tabs');
+            container.innerHTML = categories.map(cat => `
+                <button onclick="setCategory('${cat.replace(/'/g, "\\'")}')"
+                    class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
+                        selectedCategory === cat
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
+                    }">
+                    ${escapeHtml(cat)}
+                </button>
+            `).join('');
+        }
+
+        function setCategory(cat) {
+            selectedCategory = cat;
+            renderCategories();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const filtered = products.filter(p => {
+                const matchesCat = selectedCategory === 'All' || p.category === selectedCategory;
+                const matchesQuery = p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query);
+                return matchesCat && matchesQuery;
+            });
+
+            const grid = document.getElementById('product-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full flex flex-col items-center justify-center py-12 text-slate-400">
+                        <p class="text-sm font-medium">No items in catalog yet</p>
+                        <p class="text-xs mt-1">Sign in as Administrator to add categories and items in Back Office</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(product => `
+                <div onclick="addToCart(${product.id})"
+                    class="bg-white rounded-2xl p-4 border border-slate-200/80 hover:border-indigo-400 shadow-sm hover:shadow-md active:scale-95 transition cursor-pointer flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 bg-slate-100 px-2 py-0.5 rounded-md">
+                                ${escapeHtml(product.sku)}
+                            </span>
+                            <span class="text-[10px] font-medium ${(product.stock_qty ?? 0) <= 5 ? 'text-rose-500 font-bold' : 'text-slate-400'}">
+                                Stock: ${product.stock_qty ?? 0}
+                            </span>
+                        </div>
+                        <h3 class="font-semibold text-slate-800 text-sm leading-snug line-clamp-2">${escapeHtml(product.name)}</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(product.category)}</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <span class="font-bold text-indigo-600 text-sm sm:text-base">R${Number(product.price).toFixed(2)}</span>
+                        <span class="px-2 py-1 rounded-lg bg-slate-100 group-hover:bg-indigo-600 group-hover:text-white text-slate-600 text-xs font-semibold transition">
+                            + Add
+                        </span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- CART & CHECKOUT ---
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            const existing = cart.find(item => item.id === productId);
+            if (existing) existing.qty += 1;
+            else cart.push({ ...product, qty: 1 });
+            renderCart();
+        }
+
+        function updateQuantity(productId, delta) {
+            const idx = cart.findIndex(item => item.id === productId);
+            if (idx === -1) return;
+            cart[idx].qty += delta;
+            if (cart[idx].qty <= 0) cart.splice(idx, 1);
+            renderCart();
+        }
+
+        function clearCart() {
+            if (cart.length === 0) return;
+            cart = [];
+            document.getElementById('discount-input').value = 0;
+            document.getElementById('cash-received-input').value = '';
+            renderCart();
+            showToast('Order cleared');
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items-container');
+            const checkoutBtn = document.getElementById('checkout-btn');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center text-slate-400 py-10">
+                        <p class="font-medium text-sm text-slate-500">No items in order</p>
+                        <p class="text-xs mt-1">Tap items on the left to add them</p>
+                    </div>
+                `;
+                checkoutBtn.disabled = true;
+            } else {
+                checkoutBtn.disabled = false;
+                container.innerHTML = cart.map(item => `
+                    <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+                        <div class="min-w-0">
+                            <h4 class="font-semibold text-sm text-slate-800 truncate">${escapeHtml(item.name)}</h4>
+                            <p class="text-xs text-slate-500">R${Number(item.price).toFixed(2)} each (Incl. VAT)</p>
+                        </div>
+                        <div class="flex items-center space-x-2 shrink-0 ml-2">
+                            <div class="flex items-center bg-white border border-slate-200 rounded-lg">
+                                <button onclick="updateQuantity(${item.id}, -1)" class="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-l-lg text-xs font-bold">-</button>
+                                <span class="w-7 text-center text-xs font-bold text-slate-800">${item.qty}</span>
+                                <button onclick="updateQuantity(${item.id}, 1)" class="w-7 h-7 flex items-center justify-center text-slate-600 hover:bg-slate-100 rounded-r-lg text-xs font-bold">+</button>
+                            </div>
+                            <span class="font-bold text-sm text-slate-800 w-16 text-right">R${(Number(item.price) * item.qty).toFixed(2)}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            updateTotals();
+        }
+
+        function updateTotals() {
+            // Item prices are VAT-inclusive final selling prices
+            const grossSubtotal = cart.reduce((sum, item) => sum + (Number(item.price) * item.qty), 0);
+            let discountPct = parseFloat(document.getElementById('discount-input').value) || 0;
+            discountPct = Math.max(0, Math.min(100, discountPct));
+
+            const discountVal = grossSubtotal * (discountPct / 100);
+            const total = grossSubtotal - discountVal;
+            const netExclVat = total / (1 + TAX_RATE);
+            const taxVal = total - netExclVat;
+
+            document.getElementById('subtotal-amount').textContent = `R${netExclVat.toFixed(2)}`;
+            document.getElementById('discount-amount').textContent = `-R${discountVal.toFixed(2)}`;
+            document.getElementById('tax-amount').textContent = `R${taxVal.toFixed(2)}`;
+            document.getElementById('total-amount').textContent = `R${total.toFixed(2)}`;
+
+            const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('mobile-cart-count').textContent = totalItems;
+            document.getElementById('mobile-cart-total').textContent = `R${total.toFixed(2)}`;
+
+            calculateChange();
+            return { subtotal: netExclVat, discountPct, discountVal, taxVal, total };
+        }
+
+        function selectPaymentMethod(method) {
+            selectedPaymentMethod = method;
+            document.querySelectorAll('.payment-btn').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+                btn.classList.add('bg-white', 'text-slate-600', 'border-slate-200');
+            });
+            const activeBtn = document.getElementById(`pay-${method}`);
+            activeBtn.classList.remove('bg-white', 'text-slate-600', 'border-slate-200');
+            activeBtn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+
+            const cashBox = document.getElementById('cash-tendered-box');
+            if (method === 'Cash') {
+                cashBox.classList.remove('hidden');
+                calculateChange();
+            } else {
+                cashBox.classList.add('hidden');
+            }
+        }
+
+        function calculateChange() {
+            const totalText = document.getElementById('total-amount').textContent.replace('R', '');
+            const total = parseFloat(totalText) || 0;
+            const received = parseFloat(document.getElementById('cash-received-input').value) || 0;
+            const change = Math.max(0, received - total);
+            document.getElementById('change-due-amount').textContent = `R${change.toFixed(2)}`;
+        }
+
+        async function processCheckout() {
+            if (cart.length === 0) return;
+            const totals = updateTotals();
+            let changeGiven = 0;
+
+            if (selectedPaymentMethod === 'Cash') {
+                const received = parseFloat(document.getElementById('cash-received-input').value) || 0;
+                if (received < totals.total) {
+                    showToast('Insufficient cash received!');
+                    return;
+                }
+                changeGiven = received - totals.total;
+            }
+
+            let orderRecord = {
+                id: `ORD-${orderCounter++}`,
+                date: new Date().toLocaleString(),
+                items: JSON.parse(JSON.stringify(cart)),
+                ...totals,
+                paymentMethod: selectedPaymentMethod,
+                changeGiven,
+                operatorName: currentUser ? currentUser.name : 'Cashier'
+            };
+
+            const posBridge = getPosBridge();
+            if (posBridge && typeof posBridge.createOrder === 'function') {
+                const created = await posBridge.createOrder(orderRecord);
+                if (created && typeof created === 'object') orderRecord = created;
+                if (typeof posBridge.getProducts === 'function') {
+                    products = normalizeArray(await posBridge.getProducts(), products);
+                }
+                if (typeof posBridge.getOrders === 'function') {
+                    orderHistory = normalizeArray(await posBridge.getOrders(), orderHistory);
+                }
+                renderProducts();
+            } else {
+                orderHistory.unshift(orderRecord);
+            }
+
+            document.getElementById('order-count-badge').textContent = orderHistory.length;
+            document.getElementById('current-order-id').textContent = `Order #${orderCounter}`;
+            if (currentWorkspace === 'Back Office' && isAdmin()) {
+                renderBackOfficeTab();
+            }
+            showReceipt(orderRecord);
+
+            cart = [];
+            document.getElementById('discount-input').value = 0;
+            document.getElementById('cash-received-input').value = '';
+            renderCart();
+            if (isMobileCartOpen) toggleMobileCart();
+        }
+
+        function showReceiptEncoded(encodedOrder) {
+            try { showReceipt(JSON.parse(decodeURIComponent(encodedOrder))); } catch { showToast('Receipt data could not be opened.'); }
+        }
+
+        function showReceipt(order) {
+            document.getElementById('rec-operator').textContent = `Cashier: ${order.operatorName || 'Cashier'}`;
+            document.getElementById('rec-date').textContent = order.date;
+            document.getElementById('rec-id').textContent = `Receipt: ${order.id}`;
+            document.getElementById('rec-items').innerHTML = (order.items || []).map(item => `
+                <div class="flex justify-between">
+                    <span>${item.qty}x ${escapeHtml(item.name)}</span>
+                    <span>R${(Number(item.price) * item.qty).toFixed(2)}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('rec-subtotal').textContent = `R${Number(order.subtotal || 0).toFixed(2)}`;
+            document.getElementById('rec-discount').textContent = `-R${Number(order.discountVal || 0).toFixed(2)}`;
+            document.getElementById('rec-tax').textContent = `R${getOrderVat(order, getOrderGross(order)).toFixed(2)}`;
+            document.getElementById('rec-total').textContent = `R${getOrderGross(order).toFixed(2)}`;
+            document.getElementById('rec-method').textContent = order.paymentMethod || 'Card';
+
+            const cashRow = document.getElementById('rec-cash-row');
+            if (order.paymentMethod === 'Cash') {
+                cashRow.classList.remove('hidden');
+                cashRow.classList.add('flex');
+                document.getElementById('rec-change').textContent = `R${Number(order.changeGiven || 0).toFixed(2)}`;
+            } else {
+                cashRow.classList.add('hidden');
+                cashRow.classList.remove('flex');
+            }
+
+            const modal = document.getElementById('receipt-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeReceiptModal() {
+            const modal = document.getElementById('receipt-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function toggleHistoryModal() {
+            const modal = document.getElementById('history-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                renderOrderHistory();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function renderOrderHistory() {
+            const list = document.getElementById('history-list');
+            if (orderHistory.length === 0) {
+                list.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm">No completed orders yet.</p>`;
+                return;
+            }
+            list.innerHTML = orderHistory.map(ord => {
+                const itemsArr = Array.isArray(ord.items) ? ord.items : [];
+                const itemQtySum = itemsArr.reduce((s, i) => s + toNumber(i.qty, 0), 0);
+                return `
+                    <div class="border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition">
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="font-bold text-slate-800 text-sm">${escapeHtml(ord.id)}</span>
+                                <span class="text-xs bg-indigo-50 text-indigo-600 font-semibold px-2 py-0.5 rounded-md">${escapeHtml(ord.paymentMethod || 'Card')}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(ord.date || '')} • ${escapeHtml(ord.operatorName || 'Cashier')} • ${itemQtySum} items</p>
+                        </div>
+                        <div class="flex items-center justify-between sm:justify-end space-x-4">
+                            <span class="font-bold text-base text-slate-900">R${getOrderGross(ord).toFixed(2)}</span>
+                            <button onclick="showReceiptEncoded('${encodeURIComponent(JSON.stringify(ord))}')" class="text-xs font-semibold text-indigo-600 hover:underline">
+                                View Receipt
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openUnlockModal() {
+            const drawer = document.getElementById('nav-drawer');
+            const backdrop = document.getElementById('nav-backdrop');
+            drawer.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+
+            const modal = document.getElementById('unlock-modal');
+            const input = document.getElementById('pin-input');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            input.value = '';
+            input.focus();
+        }
+
+        function closeUnlockModal() {
+            const modal = document.getElementById('unlock-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function submitAdminPin() {
+            const pin = document.getElementById('pin-input').value;
+            const posBridge = getPosBridge();
+            if (posBridge && typeof posBridge.verifyPin === 'function') {
+                const ok = await posBridge.verifyPin(pin);
+                if (!ok) showToast('Invalid Administrator password');
+            }
+        }
+
+        function toggleNavDrawer() {
+            const drawer = document.getElementById('nav-drawer');
+            const backdrop = document.getElementById('nav-backdrop');
+            const isClosed = drawer.classList.contains('-translate-x-full');
+            if (isClosed) {
+                drawer.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                drawer.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function handleMenuClick(section) {
+            toggleNavDrawer();
+            if (section === 'Sales') {
+                switchWorkspace('Sales');
+            } else if (section === 'Back Office') {
+                switchWorkspace('Back Office');
+            } else if (section === 'Receipts') {
+                toggleHistoryModal();
+            } else if (section === 'Items') {
+                if (!isAdmin()) {
+                    showToast('Back Office is restricted to Administrator only.');
+                    return;
+                }
+                switchWorkspace('Back Office');
+                setBackOfficeTab('Products');
+            } else if (section === 'Settings') {
+                if (!isAdmin()) {
+                    showToast('Back Office is restricted to Administrator only.');
+                    return;
+                }
+                switchWorkspace('Back Office');
+                setBackOfficeTab('Users & Security');
+            } else if (section === 'Shift') {
+                if (!isAdmin()) {
+                    showToast('Back Office is restricted to Administrator only.');
+                    return;
+                }
+                switchWorkspace('Back Office');
+                setBackOfficeTab('Reporting');
+            } else {
+                showToast(`Opened ${section}`);
+            }
+        }
+
+        function toggleMobileCart() {
+            if (window.innerWidth >= 1024) return;
+            const panel = document.getElementById('cart-panel');
+            const chevron = document.getElementById('mobile-chevron');
+            isMobileCartOpen = !isMobileCartOpen;
+            if (isMobileCartOpen) {
+                panel.classList.remove('translate-y-[calc(100%-68px)]');
+                panel.classList.add('translate-y-0');
+                chevron.classList.add('rotate-180');
+            } else {
+                panel.classList.add('translate-y-[calc(100%-68px)]');
+                panel.classList.remove('translate-y-0');
+                chevron.classList.remove('rotate-180');
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msg = document.getElementById('toast-message');
+            msg.textContent = message;
+            toast.classList.remove('translate-x-[150%]');
+            setTimeout(() => {
+                toast.classList.add('translate-x-[150%]');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
