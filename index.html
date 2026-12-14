@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MutualElite - Point of Sale & Back Office</title>
-    <script src="pos-web-api.js"></script>
+    <script src="/pos-web-api.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -92,7 +92,7 @@
             <button onclick="logoutToLoginPage()" class="w-full text-left px-4 py-2.5 rounded-xl text-amber-300 hover:bg-amber-500/10 font-semibold text-sm transition">
                 Log Out (Login Screen)
             </button>
-            <button onclick="openUnlockModal()" class="w-full text-left px-4 py-2.5 rounded-xl text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 font-semibold text-sm transition">
+            <button id="drawer-unlock-btn" onclick="openUnlockModal()" class="w-full text-left px-4 py-2.5 rounded-xl text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 font-semibold text-sm transition">
                 Unlock / Exit Kiosk
             </button>
         </div>
@@ -376,7 +376,7 @@
         let products = [];
         let stockAdjustments = [];
         let terminalUsers = [];
-        let currentUser = { id: 1, name: 'Administrator', role: 'Administrator', can_exit_kiosk: 1, active: 1 };
+        let currentUser = null;
 
         let cart = [];
         let orderHistory = [];
@@ -394,6 +394,16 @@
         ];
 
         let backOfficeDocs = [];
+
+        function isElectronMode() {
+            return window.location.protocol === 'file:' && Boolean(window.posApi);
+        }
+
+        function getLoginRedirectUrl() {
+            const params = new URLSearchParams(window.location.search);
+            const app = params.get('app') === 'guesthouse' ? 'guesthouse' : 'admin';
+            return isElectronMode() ? '../login.html' : `/mobile/login?app=${app}`;
+        }
 
         function isAdmin() {
             return Boolean(currentUser && currentUser.role === 'Administrator');
@@ -466,16 +476,46 @@
             return { totalRevenue, totalTax, orderCount: list.length };
         }
 
+        function formatOperatorLabel() {
+            if (!currentUser) return 'Terminal #01';
+            const params = new URLSearchParams(window.location.search);
+            const brandParam = (params.get('brand') || '').trim();
+            const prefix = brandParam || 'Terminal #01';
+            return `${prefix} • Operator: ${currentUser.name} (${currentUser.role})`;
+        }
+
         window.onload = async function () {
             updateClock();
             setInterval(updateClock, 1000);
 
             const posBridge = getPosBridge();
+            const params = new URLSearchParams(window.location.search);
+            const wantsBackOffice = params.get('workspace') === 'BackOffice';
 
             if (posBridge && typeof posBridge.getSessionUser === 'function') {
                 const sessionUser = await posBridge.getSessionUser();
                 if (sessionUser) currentUser = sessionUser;
             }
+
+            if (!currentUser) {
+                if (isElectronMode()) {
+                    currentUser = { id: 1, name: 'Administrator', role: 'Administrator', can_exit_kiosk: 1, active: 1 };
+                } else {
+                    window.location.replace(getLoginRedirectUrl());
+                    return;
+                }
+            }
+
+            if (wantsBackOffice && !isElectronMode() && !isAdmin()) {
+                window.location.replace('/mobile/login?app=admin');
+                return;
+            }
+
+            const unlockBtn = document.getElementById('drawer-unlock-btn');
+            if (unlockBtn && !isElectronMode()) {
+                unlockBtn.classList.add('hidden');
+            }
+
             if (posBridge && typeof posBridge.getCategories === 'function') {
                 categoriesList = normalizeArray(await posBridge.getCategories(), categoriesList);
             }
@@ -503,9 +543,6 @@
             renderCategories();
             renderProducts();
             renderCart();
-            if (currentWorkspace === 'Back Office' && isAdmin()) {
-                renderBackOfficeTab();
-            }
 
             const searchInput = document.getElementById('search-input');
             if (searchInput) {
@@ -516,19 +553,14 @@
                 posBridge.onUnlockPrompt(() => openUnlockModal());
             }
 
-            const params = new URLSearchParams(window.location.search);
-            const brandParam = params.get('brand');
-            const subtitleEl = document.getElementById('header-operator-subtitle');
-            if (brandParam && subtitleEl && currentUser) {
-                subtitleEl.textContent =
-                    `${brandParam} • Operator: ${currentUser.name} (${currentUser.role})`;
-            }
-            if (params.get('workspace') === 'BackOffice') {
+            if (wantsBackOffice) {
                 if (isAdmin()) {
                     switchWorkspace('Back Office');
                 } else {
                     showToast('Back Office is restricted to Administrator only.');
                 }
+            } else if (currentWorkspace === 'Back Office' && isAdmin()) {
+                renderBackOfficeTab();
             }
         };
 
@@ -543,16 +575,22 @@
             if (posBridge && typeof posBridge.logout === 'function') {
                 await posBridge.logout();
             }
+            if (!isElectronMode()) {
+                try {
+                    localStorage.removeItem('lastown_session_user');
+                    localStorage.removeItem('lastown_access_token');
+                } catch {}
+                window.location.replace(getLoginRedirectUrl());
+            }
         }
 
         function applyRolePermissions() {
             if (!currentUser) return;
             const admin = isAdmin();
+            const label = formatOperatorLabel();
 
-            document.getElementById('header-operator-subtitle').textContent =
-                `Terminal #01 • Operator: ${currentUser.name} (${currentUser.role})`;
-            document.getElementById('drawer-operator-label').textContent =
-                `Terminal #01 • ${currentUser.name} (${currentUser.role})`;
+            document.getElementById('header-operator-subtitle').textContent = label;
+            document.getElementById('drawer-operator-label').textContent = label;
 
             const boHeaderBtn = document.getElementById('header-switch-btn');
             const boNavBtn = document.getElementById('nav-btn-Back Office');
@@ -692,7 +730,7 @@
                                         <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/70">
                                             <div>
                                                 <p class="font-bold text-xs text-slate-800">${escapeHtml(ord.id)} • ${escapeHtml(ord.paymentMethod || 'Card')}</p>
-                                                <p class="text-[11px] text-slate-400">${escapeHtml(ord.date || '')} • ${ord.operatorName || 'Administrator'}</p>
+                                                <p class="text-[11px] text-slate-400">${escapeHtml(ord.date || '')} • ${escapeHtml(ord.operatorName || 'Administrator')}</p>
                                             </div>
                                             <span class="font-bold text-sm text-slate-900">R${getOrderGross(ord).toFixed(2)}</span>
                                         </div>
@@ -1164,7 +1202,7 @@
                             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                                 <div>
                                     <h3 class="font-bold text-base text-slate-800">Add New Cashier</h3>
-                                    <p class="text-xs text-slate-400 mt-0.5">Create Cashier username and password</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Create Cashier username and password (12–128 chars)</p>
                                 </div>
                                 <form onsubmit="handleAddUser(event)" class="space-y-3">
                                     <div>
@@ -1173,8 +1211,8 @@
                                             class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password (Min 4 Chars)</label>
-                                        <input type="password" id="new-user-password" minlength="4" required placeholder="Create password"
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password (12–128 Chars)</label>
+                                        <input type="password" id="new-user-password" minlength="12" maxlength="128" required placeholder="Create password"
                                             class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                     </div>
                                     <label class="flex items-center space-x-2 text-xs text-slate-600 pt-0.5">
@@ -1190,7 +1228,7 @@
                             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                                 <div>
                                     <h3 class="font-bold text-base text-slate-800">Change Administrator Password</h3>
-                                    <p class="text-xs text-slate-400 mt-0.5">Default password is 1234</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">New password must be 12–128 characters</p>
                                 </div>
                                 <form onsubmit="handleChangeAdminPassword(event)" class="space-y-3">
                                     <div>
@@ -1199,8 +1237,8 @@
                                             class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">New Password (Min 4 Chars)</label>
-                                        <input type="password" id="admin-new-password" minlength="4" required placeholder="New password"
+                                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">New Password (12–128 Chars)</label>
+                                        <input type="password" id="admin-new-password" minlength="12" maxlength="128" required placeholder="New password"
                                             class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                     </div>
                                     <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition">
@@ -1602,15 +1640,20 @@
 
             const posBridge = getPosBridge();
             if (posBridge && typeof posBridge.createOrder === 'function') {
-                const created = await posBridge.createOrder(orderRecord);
-                if (created && typeof created === 'object') orderRecord = created;
-                if (typeof posBridge.getProducts === 'function') {
-                    products = normalizeArray(await posBridge.getProducts(), products);
+                try {
+                    const created = await posBridge.createOrder(orderRecord);
+                    if (created && created.id) orderRecord = { ...orderRecord, ...created };
+                    if (typeof posBridge.getProducts === 'function') {
+                        products = normalizeArray(await posBridge.getProducts(), products);
+                    }
+                    if (typeof posBridge.getOrders === 'function') {
+                        orderHistory = normalizeArray(await posBridge.getOrders(), orderHistory);
+                    }
+                    renderProducts();
+                } catch (err) {
+                    showToast(err.message || 'Could not save order');
+                    return;
                 }
-                if (typeof posBridge.getOrders === 'function') {
-                    orderHistory = normalizeArray(await posBridge.getOrders(), orderHistory);
-                }
-                renderProducts();
             } else {
                 orderHistory.unshift(orderRecord);
             }
@@ -1714,6 +1757,10 @@
         }
 
         function openUnlockModal() {
+            if (!isElectronMode()) {
+                showToast('Kiosk mode is only active in the Windows Electron app.');
+                return;
+            }
             const drawer = document.getElementById('nav-drawer');
             const backdrop = document.getElementById('nav-backdrop');
             drawer.classList.add('-translate-x-full');
@@ -1739,6 +1786,26 @@
             if (posBridge && typeof posBridge.verifyPin === 'function') {
                 const ok = await posBridge.verifyPin(pin);
                 if (!ok) showToast('Invalid Administrator password');
+                return;
+            }
+            if (!isElectronMode()) {
+                try {
+                    const res = await fetch('/api/auth/login', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: currentUser?.name || 'Administrator', password: pin })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || data.user?.role !== 'Administrator') {
+                        showToast(data.error || 'Invalid Administrator password');
+                        return;
+                    }
+                    closeUnlockModal();
+                    showToast('Administrator verified');
+                } catch {
+                    showToast('Could not verify Administrator password');
+                }
             }
         }
 

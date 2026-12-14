@@ -62,7 +62,7 @@
                 </div>
 
                 <div class="text-[11px] font-mono text-amber-300/90 truncate">
-                    Target: <span id="lastown-target-preview">../index.html?workspace=BackOffice&amp;brand=Lastown%20Braai%20House</span>
+                    Target: <span id="lastown-target-preview">/mobile/backoffice?workspace=BackOffice&amp;brand=Lastown%20Braai%20House</span>
                 </div>
             </button>
 
@@ -111,17 +111,29 @@
 
     <!-- Footer -->
     <footer class="max-w-5xl w-full mx-auto pb-1 text-center text-[11px] text-slate-500">
-        MutualElite • C:\Users\USER\Desktop\MutualElite\Guesthouse
+        MutualElite • Administrator Hub
     </footer>
 
     <script src="../guesthouse-api-client.js"></script>
     <script>
         const GH_STORAGE_KEY = 'mutualelite_guesthouse_6rooms_v1';
         const LASTOWN_PATH_KEY = 'mutualelite_lastown_backoffice_url_v1';
-        const DEFAULT_LASTOWN_URL = '../index.html?workspace=BackOffice&brand=Lastown%20Braai%20House';
+        const DEFAULT_ELECTRON_URL = '../index.html?workspace=BackOffice&brand=Lastown%20Braai%20House';
+        const DEFAULT_WEB_URL = '/mobile/backoffice?workspace=BackOffice&brand=Lastown%20Braai%20House';
+
+        function getDefaultBackOfficeUrl() {
+            return location.protocol === 'file:' ? DEFAULT_ELECTRON_URL : DEFAULT_WEB_URL;
+        }
 
         function getLastownUrl() {
-            return localStorage.getItem(LASTOWN_PATH_KEY) || DEFAULT_LASTOWN_URL;
+            const saved = localStorage.getItem(LASTOWN_PATH_KEY);
+            if (saved && saved.trim()) {
+                if (location.protocol !== 'file:' && saved.trim().startsWith('../index.html')) {
+                    return DEFAULT_WEB_URL;
+                }
+                return saved.trim();
+            }
+            return getDefaultBackOfficeUrl();
         }
 
         function refreshPreview() {
@@ -132,15 +144,14 @@
 
         function saveLastownPath() {
             const input = document.getElementById('lastown-path-input').value.trim();
-            const finalUrl = input || DEFAULT_LASTOWN_URL;
+            const finalUrl = input || getDefaultBackOfficeUrl();
             localStorage.setItem(LASTOWN_PATH_KEY, finalUrl);
             refreshPreview();
             alert(`Saved Lastown Back Office target:\n${finalUrl}`);
         }
 
         function openLastownBackOffice() {
-            if (location.protocol === 'file:') window.location.href = getLastownUrl();
-            else alert('The full POS Back Office runs on the Windows Electron terminal. This Android app provides remote administration and Guest House visibility.');
+            window.location.href = getLastownUrl();
         }
 
         async function loadGuestHouseSummary() {

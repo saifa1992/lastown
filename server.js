@@ -128,9 +128,9 @@ async function authenticate(req, res, next) {
   const claims = verifyToken(token);
   if (!claims || !pool) return res.status(401).json({ ok: false, error: 'Authentication required or session expired.' });
   try {
-    const result = await pool.query('SELECT id,name,role,active FROM users WHERE id=$1 LIMIT 1', [Number(claims.sub)]);
+    const result = await pool.query('SELECT id,name,role,can_exit_kiosk,active FROM users WHERE id=$1 LIMIT 1', [Number(claims.sub)]);
     if (!result.rows.length || Number(result.rows[0].active) !== 1) return res.status(401).json({ ok: false, error: 'Account is inactive or session expired.' });
-    req.auth = { ...claims, name: result.rows[0].name, role: result.rows[0].role };
+    req.auth = { ...claims, name: result.rows[0].name, role: result.rows[0].role, can_exit_kiosk: result.rows[0].can_exit_kiosk, active: result.rows[0].active };
     next();
   } catch { return res.status(503).json({ ok: false, error: 'Authentication service temporarily unavailable.' }); }
 }
@@ -163,7 +163,7 @@ app.use('/api', (req, res, next) => {
   }
   if (p === '/stock/adjustments' || p === '/orders' || p.startsWith('/orders/')) return next();
   if (p.startsWith('/guesthouse/')) {
-    if (p === '/guesthouse/reset' || p === '/guesthouse/cashier' || p === '/guesthouse/rooms') return requireRole('Administrator')(req, res, next);
+    if (p === '/guesthouse/reset' || p === '/guesthouse/cashier' || p === '/guesthouse/rooms' || p === '/guesthouse/import') return requireRole('Administrator')(req, res, next);
     return next();
   }
   next();
@@ -323,6 +323,19 @@ app.get('/api/health', async (_req, res) => {
   } catch {
     return res.status(503).json({ ok: false, dbConnected: false, ready: false });
   }
+});
+
+app.get('/api/auth/me', (req, res) => {
+  return res.json({
+    ok: true,
+    user: {
+      id: Number(req.auth.sub),
+      name: req.auth.name,
+      role: req.auth.role,
+      can_exit_kiosk: req.auth.can_exit_kiosk,
+      active: req.auth.active
+    }
+  });
 });
 
 app.post('/api/auth/bootstrap', loginRateLimit, async (req, res) => {
@@ -1048,11 +1061,12 @@ app.post('/api/guesthouse/reset', async (_req, res) => {
   }
 });
 
-
+app.get('/pos-web-api.js', (_req, res) => res.sendFile(path.join(PROJECT_ROOT, 'pos-web-api.js')));
 app.get('/guesthouse-api-client.js', (_req, res) => res.sendFile(path.join(PROJECT_ROOT, 'guesthouse-api-client.js')));
 app.get('/mobile/login', (_req, res) => res.sendFile(path.join(PROJECT_ROOT, 'mobile', 'login.html')));
 app.get('/mobile/guesthouse', (_req, res) => res.sendFile(path.join(PROJECT_ROOT, 'Guesthouse', 'guesthouse.html')));
 app.get('/mobile/admin', (_req, res) => res.sendFile(path.join(PROJECT_ROOT, 'Guesthouse', 'admin-hub.html')));
+app.get('/mobile/backoffice', (_req, res) => res.sendFile(path.join(PROJECT_ROOT, 'index.html')));
 app.get('/mobile/admin-hub.html', (_req, res) => res.sendFile(path.join(PROJECT_ROOT, 'Guesthouse', 'admin-hub.html')));
 app.get('/mobile/guesthouse.html', (_req, res) => res.sendFile(path.join(PROJECT_ROOT, 'Guesthouse', 'guesthouse.html')));
 
