@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: lastown-unified-api
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm run server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: INITIAL_ADMIN_SETUP_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: capacitor://localhost,http://localhost,https://localhost

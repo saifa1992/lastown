@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MutualElite - Administrator Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen flex flex-col justify-between p-4 sm:p-6 select-none">
+
+    <!-- Top Header -->
+    <header class="max-w-5xl w-full mx-auto pt-1 flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="font-bold text-xl tracking-tight">Mutual<span class="text-indigo-400">Elite</span></h1>
+            <p class="text-xs text-slate-400">Administrator Hub • Choose System to Open</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">Administrator</span>
+            <button type="button" onclick="MutualEliteGuestHouseClient.logout()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white">Sign out</button>
+        </div>
+    </header>
+
+    <!-- Main Two-Tab Chooser -->
+    <main class="max-w-5xl w-full mx-auto my-6 space-y-6">
+        <!-- Live Guest House Snapshot -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <p id="gh-status-line" class="text-xs sm:text-sm font-semibold text-emerald-400">
+                Guest House: 6 Rooms • Day Rest R150 • Night R350
+            </p>
+            <p id="gh-sub-line" class="text-xs text-slate-400">
+                Tap a tab below to launch
+            </p>
+        </div>
+
+        <!-- Shift Close Notifications & Recent Shift Reports -->
+        <section id="shift-notifications-section" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-lg font-bold">Shift Close Notifications</h2>
+                        <span id="shift-alert-badge" class="hidden text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            New Shift Closed
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Automatically checks for closed shifts every 15 seconds and when returning to the app.
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="shift-dismiss-alert" type="button" class="hidden text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                        Dismiss alert
+                    </button>
+                    <button id="shift-refresh-btn" type="button" class="text-xs text-indigo-300 underline">
+                        Refresh
+                    </button>
+                </div>
+            </div>
+
+            <div id="shift-live-banner" class="hidden rounded-xl bg-emerald-950/70 border border-emerald-500/40 px-4 py-3 text-xs sm:text-sm text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2" role="status" aria-live="polite">
+                <span id="shift-live-banner-text" class="font-medium"></span>
+                <span id="shift-live-banner-meta" class="text-xs text-emerald-300/90 font-mono"></span>
+            </div>
+
+            <div id="shift-reports-list" class="space-y-2 text-xs text-slate-300">
+                <p class="text-slate-500">Loading recent shift reports…</p>
+            </div>
+        </section>
+
+        <!-- Two Big Side-by-Side Tabs: Left (Lastown Braai House) & Right (Guest House) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Left Big Tab: Lastown Braai House (Opens POS Back Office) -->
+            <button type="button" onclick="openLastownBackOffice()"
+                class="group text-left bg-slate-900 hover:bg-slate-800/95 active:scale-[0.99] border-2 border-slate-800 hover:border-amber-500 rounded-3xl p-7 sm:p-9 min-h-[220px] flex flex-col justify-between transition shadow-2xl">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                        POS Back Office
+                    </span>
+                    <span class="text-sm font-bold text-amber-400 group-hover:translate-x-1 transition-transform">
+                        Open →
+                    </span>
+                </div>
+
+                <div class="my-4">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                        Lastown Braai House
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-2">
+                        Open the Lastown POS Back Office for products, stock adjustments, reports, and operators.
+                    </p>
+                </div>
+
+                <div class="text-[11px] font-mono text-amber-300/90 truncate">
+                    Target: <span id="lastown-target-preview">/mobile/backoffice?workspace=BackOffice&amp;brand=Lastown%20Braai%20House</span>
+                </div>
+            </button>
+
+            <!-- Right Big Tab: Guest House -->
+            <a href="guesthouse.html"
+                class="group text-left bg-slate-900 hover:bg-slate-800/95 active:scale-[0.99] border-2 border-slate-800 hover:border-indigo-500 rounded-3xl p-7 sm:p-9 min-h-[220px] flex flex-col justify-between transition shadow-2xl">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-xl bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                        6 Rooms • POS
+                    </span>
+                    <span class="text-sm font-bold text-indigo-400 group-hover:translate-x-1 transition-transform">
+                        Open →
+                    </span>
+                </div>
+
+                <div class="my-4">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                        Guest House
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-2">
+                        Manage 6 rooms, check-ins, room availability alerts, status updates, and Day Rest (R150) / Night (R350) earnings.
+                    </p>
+                </div>
+
+                <div class="text-[11px] font-mono text-indigo-300/90 truncate">
+                    Target: guesthouse.html
+                </div>
+            </a>
+        </div>
+
+        <!-- Configurable POS Back Office Path -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="flex-1">
+                <label for="lastown-path-input" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">
+                    Lastown POS Back Office Path / URL
+                </label>
+                <input type="text" id="lastown-path-input"
+                    class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            </div>
+            <button type="button" onclick="saveLastownPath()"
+                class="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shrink-0 transition">
+                Save Path
+            </button>
+        </div>
+
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+            <div>
+                <h2 class="text-lg font-bold">Guest House Cashier Accounts & Cash Control</h2>
+                <p class="text-xs text-slate-400 mt-1">Create individual cashier logins and keep an auditable record whenever an administrator takes cash from a cashier.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <form id="cashier-create-form" class="space-y-3">
+                    <h3 class="text-sm font-bold text-indigo-300">Create cashier account</h3>
+                    <input id="new-cashier-name" required maxlength="80" autocomplete="off" placeholder="Cashier username" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm">
+                    <input id="new-cashier-password" required minlength="12" maxlength="128" type="password" autocomplete="new-password" placeholder="Temporary password (12+ characters)" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm">
+                    <button class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-3 text-sm font-bold" type="submit">Create cashier login</button>
+                    <p id="cashier-create-status" class="text-xs text-slate-400" aria-live="polite"></p>
+                </form>
+                <form id="cash-take-form" class="space-y-3">
+                    <h3 class="text-sm font-bold text-amber-300">Record money taken from cashier</h3>
+                    <select id="cash-take-cashier" required class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm"><option value="">Loading cashiers…</option></select>
+                    <input id="cash-take-amount" required type="number" min="0.01" max="1000000" step="0.01" placeholder="Amount (R)" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm">
+                    <input id="cash-take-reason" required maxlength="500" placeholder="Reason / reference" class="w-full px-3 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm">
+                    <button class="w-full rounded-xl bg-amber-600 hover:bg-amber-500 px-4 py-3 text-sm font-bold" type="submit">Record cash taken</button>
+                    <p id="cash-take-status" class="text-xs text-slate-400" aria-live="polite"></p>
+                </form>
+            </div>
+            <div>
+                <div class="flex items-center justify-between gap-3 mb-2"><h3 class="text-sm font-bold">Cash movement audit trail</h3><button id="cash-refresh" type="button" class="text-xs text-indigo-300 underline">Refresh</button></div>
+                <div id="cash-movement-list" class="space-y-2 text-xs text-slate-300"><p class="text-slate-500">Loading records…</p></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-5xl w-full mx-auto pb-1 text-center text-[11px] text-slate-500">
+        MutualElite • Administrator Hub
+    </footer>
+
+    <script src="../guesthouse-api-client.js"></script>
+    <script>
+        const GH_STORAGE_KEY = 'mutualelite_guesthouse_6rooms_v1';
+        const LASTOWN_PATH_KEY = 'mutualelite_lastown_backoffice_url_v1';
+        const DEFAULT_ELECTRON_URL = '../index.html?workspace=BackOffice&brand=Lastown%20Braai%20House';
+        const DEFAULT_WEB_URL = '/mobile/backoffice?workspace=BackOffice&brand=Lastown%20Braai%20House';
+        const LAST_SEEN_SHIFT_KEY = 'mutualelite_last_seen_shift_id_v1';
+        let knownShiftIds = null;
+        let shiftPollTimer = null;
+
+        function getDefaultBackOfficeUrl() {
+            return location.protocol === 'file:' ? DEFAULT_ELECTRON_URL : DEFAULT_WEB_URL;
+        }
+
+        function getLastownUrl() {
+            const saved = localStorage.getItem(LASTOWN_PATH_KEY);
+            if (saved && saved.trim()) {
+                if (location.protocol !== 'file:' && saved.trim().startsWith('../index.html')) {
+                    return DEFAULT_WEB_URL;
+                }
+                return saved.trim();
+            }
+            return getDefaultBackOfficeUrl();
+        }
+
+        function refreshPreview() {
+            const url = getLastownUrl();
+            document.getElementById('lastown-path-input').value = url;
+            document.getElementById('lastown-target-preview').textContent = url;
+        }
+
+        function saveLastownPath() {
+            const input = document.getElementById('lastown-path-input').value.trim();
+            const finalUrl = input || getDefaultBackOfficeUrl();
+            localStorage.setItem(LASTOWN_PATH_KEY, finalUrl);
+            refreshPreview();
+            alert(`Saved Lastown Back Office target:\n${finalUrl}`);
+        }
+
+        function openLastownBackOffice() {
+            window.location.href = getLastownUrl();
+        }
+
+        async function loadGuestHouseSummary() {
+            try {
+                let session = null;
+                if (location.protocol === 'file:' && window.posApi) session = await window.posApi.getSessionUser();
+                else session = JSON.parse(localStorage.getItem('lastown_session_user') || 'null');
+                if (!session || session.role !== 'Administrator') {
+                    location.replace(location.protocol === 'file:' ? '../login.html' : '/mobile/login?app=admin'); return;
+                }
+                const result = await MutualEliteGuestHouseClient.loadState();
+                const data = result.state;
+                const rooms = Array.isArray(data.rooms) ? data.rooms : [];
+                const bookings = Array.isArray(data.bookings) ? data.bookings : [];
+                const avail = rooms.filter(r => r.status === 'Available').length;
+                const earned = bookings.reduce((sum, b) => sum + Number(b.amount || 0), 0);
+                document.getElementById('gh-status-line').textContent = `Guest House: ${avail} / ${rooms.length} Rooms Available • Earned R${earned.toFixed(2)}`;
+                document.getElementById('gh-sub-line').textContent = `Cashier: ${data.cashierName || 'Cashier 1'} • ${bookings.length} bookings${result.online ? '' : ' • Offline snapshot'}`;
+            } catch (error) { document.getElementById('gh-sub-line').textContent = error.message || 'Unable to load live summary.'; }
+        }
+
+        async function adminApi(url, options = {}) {
+            const token = localStorage.getItem('lastown_access_token') || '';
+            const response = await fetch(url, { credentials: 'same-origin', ...options, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(options.headers || {}) } });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+            return data;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        function playShiftChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, ctx.currentTime);
+                gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.25);
+            } catch {
+                // Ignore WebView autoplay restrictions
+            }
+        }
+
+        function showShiftAlertBanner(report) {
+            const banner = document.getElementById('shift-live-banner');
+            const badge = document.getElementById('shift-alert-badge');
+            const dismissBtn = document.getElementById('shift-dismiss-alert');
+            const textEl = document.getElementById('shift-live-banner-text');
+            const metaEl = document.getElementById('shift-live-banner-meta');
+            if (!banner || !textEl || !metaEl) return;
+
+            const gross = Number(report.grossTotal || 0).toFixed(2);
+            const orders = Number(report.orderCount || 0);
+            const operator = report.operatorName || report.closedBy || 'Operator';
+            textEl.textContent = `Shift closed by ${operator} — Gross R${gross} (${orders} order${orders === 1 ? '' : 's'}).`;
+            metaEl.textContent = `${report.shiftDate || ''} • ${report.closedAt ? new Date(report.closedAt).toLocaleTimeString() : ''}`;
+
+            banner.classList.remove('hidden');
+            if (badge) badge.classList.remove('hidden');
+            if (dismissBtn) dismissBtn.classList.remove('hidden');
+            playShiftChime();
+        }
+
+        function dismissShiftAlertBanner() {
+            const banner = document.getElementById('shift-live-banner');
+            const badge = document.getElementById('shift-alert-badge');
+            const dismissBtn = document.getElementById('shift-dismiss-alert');
+            if (banner) banner.classList.add('hidden');
+            if (badge) badge.classList.add('hidden');
+            if (dismissBtn) dismissBtn.classList.add('hidden');
+        }
+
+        function renderShiftReports(reports) {
+            const list = document.getElementById('shift-reports-list');
+            if (!list) return;
+            if (!Array.isArray(reports) || !reports.length) {
+                list.innerHTML = '<p class="text-slate-500">No closed shifts recorded yet.</p>';
+                return;
+            }
+            list.innerHTML = reports.slice(0, 10).map(r => {
+                const cash = Number(r.byMethod?.Cash ?? 0).toFixed(2);
+                const card = Number(r.byMethod?.Card ?? 0).toFixed(2);
+                const mobile = Number(r.byMethod?.Mobile ?? 0).toFixed(2);
+                const gross = Number(r.grossTotal || 0).toFixed(2);
+                const closedTime = r.closedAt ? new Date(r.closedAt).toLocaleString() : '';
+                const notesHtml = r.notes ? `<div class="text-[11px] text-slate-400 mt-1">Note: ${escapeHtml(r.notes)}</div>` : '';
+                return `<div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-1 items-center">
+                        <strong>${escapeHtml(r.operatorName || r.closedBy || 'Operator')}</strong>
+                        <span class="text-emerald-300 font-semibold">Gross R${escapeHtml(gross)} (${Number(r.orderCount || 0)} orders)</span>
+                        <span class="text-slate-400">Cash R${escapeHtml(cash)} • Card R${escapeHtml(card)} • Mobile R${escapeHtml(mobile)}</span>
+                        <span class="text-slate-500">${escapeHtml(r.shiftDate || '')}${closedTime ? ` • ${escapeHtml(closedTime)}` : ''}</span>
+                    </div>
+                    ${notesHtml}
+                </div>`;
+            }).join('');
+        }
+
+        async function pollShiftReports(isBackground = false) {
+            try {
+                const data = await adminApi('/api/shifts/reports?limit=15');
+                const reports = Array.isArray(data.reports) ? data.reports : [];
+                renderShiftReports(reports);
+
+                const currentIds = reports.map(r => String(r.id));
+
+                if (knownShiftIds === null) {
+                    knownShiftIds = new Set(currentIds);
+                    if (reports.length > 0) {
+                        localStorage.setItem(LAST_SEEN_SHIFT_KEY, String(reports[0].id));
+                    }
+                    return;
+                }
+
+                const brandNew = reports.filter(r => !knownShiftIds.has(String(r.id)));
+                knownShiftIds = new Set(currentIds);
+
+                if (reports.length > 0) {
+                    localStorage.setItem(LAST_SEEN_SHIFT_KEY, String(reports[0].id));
+                }
+
+                if (brandNew.length > 0 && isBackground) {
+                    showShiftAlertBanner(brandNew[0]);
+                }
+            } catch (error) {
+                if (!isBackground) {
+                    const list = document.getElementById('shift-reports-list');
+                    if (list) list.innerHTML = `<p class="text-rose-400">${escapeHtml(error.message || 'Unable to load shift reports.')}</p>`;
+                }
+            }
+        }
+
+        async function loadCashControl() {
+            try {
+                const users = await adminApi('/api/users');
+                const cashiers = users.filter(u => u.role === 'Cashier' && Number(u.active) === 1);
+                const select = document.getElementById('cash-take-cashier');
+                select.innerHTML = '<option value="">Select cashier</option>' + cashiers.map(u => `<option value="${Number(u.id)}" data-name="${escapeHtml(u.name)}">${escapeHtml(u.name)}</option>`).join('');
+                if (!cashiers.length) select.innerHTML = '<option value="">No active cashier accounts</option>';
+                await loadCashMovements();
+            } catch (error) { document.getElementById('cashier-create-status').textContent = error.message; }
+        }
+
+        async function loadCashMovements() {
+            const list = document.getElementById('cash-movement-list');
+            try {
+                const rows = await adminApi('/api/cash-control/withdrawals?limit=100');
+                list.innerHTML = rows.length ? rows.map(r => `<div class="grid grid-cols-1 sm:grid-cols-4 gap-1 rounded-xl bg-slate-950 border border-slate-800 p-3"><strong>${escapeHtml(r.cashier_name)}</strong><span class="text-amber-300">R${Number(r.amount).toFixed(2)}</span><span>${escapeHtml(r.reason)}</span><span class="text-slate-500">${escapeHtml(new Date(r.created_at).toLocaleString())} • by ${escapeHtml(r.recorded_by)}</span></div>`).join('') : '<p class="text-slate-500">No cash movements recorded yet.</p>';
+            } catch (error) { list.textContent = error.message; }
+        }
+
+        document.getElementById('cashier-create-form').addEventListener('submit', async event => {
+            event.preventDefault();
+            const status = document.getElementById('cashier-create-status'); status.textContent = 'Creating account…';
+            try {
+                const user = await adminApi('/api/users', { method: 'POST', body: JSON.stringify({ name: document.getElementById('new-cashier-name').value.trim(), role: 'Cashier', password: document.getElementById('new-cashier-password').value }) });
+                status.textContent = `Created cashier account: ${user.name}`;
+                event.target.reset(); await loadCashControl();
+            } catch (error) { status.textContent = error.message; }
+        });
+
+        document.getElementById('cash-take-form').addEventListener('submit', async event => {
+            event.preventDefault();
+            const status = document.getElementById('cash-take-status'); status.textContent = 'Saving audit record…';
+            try {
+                const select = document.getElementById('cash-take-cashier');
+                const option = select.options[select.selectedIndex];
+                if (!option || !option.value) throw new Error('Select an active cashier.');
+                await adminApi('/api/cash-control/withdrawals', { method: 'POST', body: JSON.stringify({ cashierUserId: Number(option.value), cashierName: option.dataset.name || option.textContent, amount: Number(document.getElementById('cash-take-amount').value), reason: document.getElementById('cash-take-reason').value.trim() }) });
+                status.textContent = 'Cash movement recorded in the audit trail.'; event.target.reset(); await loadCashMovements();
+            } catch (error) { status.textContent = error.message; }
+        });
+
+        document.getElementById('cash-refresh').addEventListener('click', loadCashMovements);
+        document.getElementById('shift-refresh-btn').addEventListener('click', () => pollShiftReports(false));
+        document.getElementById('shift-dismiss-alert').addEventListener('click', dismissShiftAlertBanner);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') pollShiftReports(true);
+        });
+        window.addEventListener('focus', () => pollShiftReports(true));
+
+        refreshPreview();
+        loadGuestHouseSummary();
+        loadCashControl();
+        pollShiftReports(false);
+        if (shiftPollTimer) clearInterval(shiftPollTimer);
+        shiftPollTimer = setInterval(() => pollShiftReports(true), 15000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MutualElite - Guest House POS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col select-none">
+
+    <!-- Top Header with Back / Return Button to Admin Hub -->
+    <header class="bg-slate-900 text-white px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-md sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+            <a href="admin-hub.html"
+                class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition">
+                ← Back
+            </a>
+            <div>
+                <div class="flex items-center space-x-2">
+                    <h1 class="font-bold text-lg tracking-tight">Mutual<span class="text-indigo-400">Elite</span></h1>
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                        Guest House POS
+                    </span>
+                </div>
+                <p id="operator-bar-text" class="text-xs text-slate-400">6 Rooms • Day Rest R150 • Night R350</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <button type="button" onclick="MutualEliteGuestHouseClient.logout()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-600 text-white">Sign out</button>
+            <button type="button" id="tab-pos" onclick="switchView('pos')"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
+                Rooms POS
+            </button>
+            <button type="button" id="tab-admin" onclick="switchView('admin')"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                Back Office
+            </button>
+        </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium transform translate-y-24 opacity-0 transition-all duration-300 z-50">
+        <span id="toast-message">Updated</span>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-5">
+
+        <!-- Live Availability Alert Banner -->
+        <div id="availability-alert" class="rounded-2xl p-4 border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <p id="alert-title" class="font-bold text-sm sm:text-base">Checking 6 rooms...</p>
+                <p id="alert-subtitle" class="text-xs mt-0.5 opacity-90"></p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="admin-hub.html"
+                    class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/90 hover:bg-white text-slate-800 border border-slate-300 transition">
+                    Return to Hub
+                </a>
+                <button type="button" onclick="openQuickCheckIn()"
+                    class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
+                    + Quick Check-In
+                </button>
+            </div>
+        </div>
+
+        <!-- Summary Strip -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Guest House Earned</p>
+                <p id="stat-earned" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">R0.00</p>
+                <p id="stat-split" class="text-[11px] text-slate-500 mt-1">Day: R0 • Night: R0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Available Now</p>
+                <p id="stat-available" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-1">0 / 6</p>
+                <p class="text-[11px] text-slate-500 mt-1">Ready for check-in</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Occupied</p>
+                <p id="stat-occupied" class="text-xl sm:text-2xl font-bold text-amber-600 mt-1">0</p>
+                <p class="text-[11px] text-slate-500 mt-1">Active guests</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cleaning / Hold</p>
+                <p id="stat-prep" class="text-xl sm:text-2xl font-bold text-slate-800 mt-1">0</p>
+                <p class="text-[11px] text-slate-500 mt-1">Status updates</p>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 1: PHONE ROOMS POS (CASHIER & ADMIN)                         -->
+        <!-- ================================================================= -->
+        <section id="view-pos" class="space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900">Rooms Control (6 Rooms)</h2>
+                    <p class="text-xs text-slate-500">Cashier phone view: check in guests, check out, or update room status</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                    <button type="button" onclick="setFilter('All')" id="f-All"
+                        class="f-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-900 text-white">All (6)</button>
+                    <button type="button" onclick="setFilter('Available')" id="f-Available"
+                        class="f-btn px-3 py-1.5 rounded-xl font-semibold bg-white text-slate-600 border border-slate-200">Available</button>
+                    <button type="button" onclick="setFilter('Occupied')" id="f-Occupied"
+                        class="f-btn px-3 py-1.5 rounded-xl font-semibold bg-white text-slate-600 border border-slate-200">Occupied</button>
+                    <button type="button" onclick="setFilter('Cleaning')" id="f-Cleaning"
+                        class="f-btn px-3 py-1.5 rounded-xl font-semibold bg-white text-slate-600 border border-slate-200">Cleaning</button>
+                </div>
+            </div>
+
+            <!-- 6 Rooms Grid -->
+            <div id="rooms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+            <!-- Stays & Revenue Log -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base text-slate-800">Check-In & Earnings Ledger</h3>
+                        <p class="text-xs text-slate-400">Tracks Day Rest (R150) and Night (R350) bookings</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="px-4 py-3">Room</th>
+                                <th class="px-4 py-3">Guest</th>
+                                <th class="px-4 py-3">Stay</th>
+                                <th class="px-4 py-3">Cashier</th>
+                                <th class="px-4 py-3">Time</th>
+                                <th class="px-4 py-3 text-right">Amount</th>
+                                <th class="px-4 py-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ledger-tbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 2: BACK OFFICE (CASHIER SHIFT NAME & RATE/RESET CONTROLS)    -->
+        <!-- ================================================================= -->
+        <section id="view-admin" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div>
+                        <h3 class="font-bold text-base text-slate-800">Active Phone Cashier</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Set the cashier name recorded on check-ins from this phone</p>
+                    </div>
+                    <form onsubmit="handleSaveCashier(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Cashier Name</label>
+                            <input type="text" id="cashier-name-input" required placeholder="e.g. Thabo / Front Desk"
+                                class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <button type="submit"
+                            class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition">
+                            Save Cashier Name
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div>
+                        <h3 class="font-bold text-base text-slate-800">Guest House Data Migration</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Export a backup or import a previous Guest House JSON file before connecting to the cloud.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="exportGuestHouseBackup()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Export Current Data</button>
+                        <button type="button" onclick="exportPreservedGuestHouseBackup()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-800">Export Pre-Cloud Backup</button>
+                        <button type="button" onclick="document.getElementById('legacy-guesthouse-file').click()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Import Previous Data</button>
+                        <input id="legacy-guesthouse-file" type="file" accept="application/json,.json" class="hidden" onchange="handleLegacyGuestHouseImport(event)">
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div>
+                        <h3 class="font-bold text-base text-slate-800">Rates & Data Controls</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Standard pricing & local phone storage</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                            <span class="text-xs font-bold text-indigo-700 block">Day Rest</span>
+                            <span class="text-xl font-bold text-slate-900">R150.00</span>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <span class="text-xs font-bold text-emerald-700 block">Night</span>
+                            <span class="text-xl font-bold text-slate-900">R350.00</span>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-xs text-slate-500">Reset all 6 rooms & bookings</span>
+                        <button type="button" onclick="resetAllData()"
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+                            Reset All
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Check-In Modal -->
+    <div id="checkin-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Room Check-In</h3>
+                <button type="button" onclick="closeCheckInModal()" class="text-slate-400 hover:text-white text-xs font-medium">
+                    Close
+                </button>
+            </div>
+
+            <form onsubmit="handleCheckIn(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Select Available Room</label>
+                    <select id="modal-room-select" required
+                        class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Guest Name (Optional)</label>
+                    <input type="text" id="modal-guest-input" placeholder="e.g. Walk-in Guest"
+                        class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Package</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" id="choice-Day Rest" onclick="choosePackage('Day Rest')"
+                            class="p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-left transition">
+                            <span class="block text-xs font-bold text-indigo-700">Day Rest</span>
+                            <span class="block text-base font-bold text-slate-900">R150.00</span>
+                        </button>
+                        <button type="button" id="choice-Night" onclick="choosePackage('Night')"
+                            class="p-3 rounded-xl border border-slate-200 bg-white text-left transition">
+                            <span class="block text-xs font-bold text-slate-600">Night</span>
+                            <span class="block text-base font-bold text-slate-900">R350.00</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end space-x-2">
+                    <button type="button" onclick="closeCheckInModal()"
+                        class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancel</button>
+                    <button type="submit"
+                        class="px-5 py-2.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl">Check In</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="../guesthouse-api-client.js"></script>
+    <script>
+        const STORAGE_KEY = 'mutualelite_guesthouse_6rooms_v1';
+        const RATES = { 'Day Rest': 150, 'Night': 350 };
+
+        function createSixRooms() {
+            return Array.from({ length: 6 }, (_, idx) => ({
+                id: idx + 1,
+                name: `Room ${idx + 1}`,
+                status: 'Available',
+                activeBookingId: null
+            }));
+        }
+
+        const DEFAULT_DATA = {
+            cashierName: 'Cashier 1',
+            rooms: createSixRooms(),
+            bookings: []
+        };
+
+        let appData = loadData();
+        let activeRole = null;
+        function escapeHtml(value) { return String(value ?? '').replace(/[&<>\"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch])); }
+        let activePackage = 'Day Rest';
+        let currentFilter = 'All';
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_DATA);
+                const parsed = JSON.parse(raw);
+                const rooms = Array.isArray(parsed.rooms) && parsed.rooms.length > 0
+                    ? parsed.rooms
+                    : createSixRooms();
+                return {
+                    cashierName: parsed.cashierName || 'Cashier 1',
+                    rooms,
+                    bookings: Array.isArray(parsed.bookings) ? parsed.bookings : []
+                };
+            } catch {
+                return structuredClone(DEFAULT_DATA);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function switchView(view) {
+            const posView = document.getElementById('view-pos');
+            const adminView = document.getElementById('view-admin');
+            const posTab = document.getElementById('tab-pos');
+            const adminTab = document.getElementById('tab-admin');
+
+            if (view === 'admin') {
+                if (activeRole !== 'Administrator') { showToast('Administrator access required.'); return; }
+                posView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                adminTab.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
+                posTab.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition';
+                document.getElementById('cashier-name-input').value = appData.cashierName;
+            } else {
+                adminView.classList.add('hidden');
+                posView.classList.remove('hidden');
+                posTab.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
+                adminTab.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition';
+                renderAll();
+            }
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            ['All', 'Available', 'Occupied', 'Cleaning'].forEach(key => {
+                const btn = document.getElementById(`f-${key}`);
+                if (!btn) return;
+                btn.className = key === filter
+                    ? 'f-btn px-3 py-1.5 rounded-xl font-semibold bg-slate-900 text-white'
+                    : 'f-btn px-3 py-1.5 rounded-xl font-semibold bg-white text-slate-600 border border-slate-200';
+            });
+            renderRooms();
+        }
+
+        function renderAll() {
+            document.getElementById('operator-bar-text').textContent =
+                `Cashier: ${appData.cashierName} • ${appData.rooms.length} Rooms • Day Rest R150 • Night R350`;
+
+            const totalRooms = appData.rooms.length;
+            const availableRooms = appData.rooms.filter(r => r.status === 'Available');
+            const occupiedRooms = appData.rooms.filter(r => r.status === 'Occupied');
+            const prepRooms = appData.rooms.filter(r => r.status !== 'Available' && r.status !== 'Occupied');
+
+            const earnedTotal = appData.bookings.reduce((s, b) => s + Number(b.amount || 0), 0);
+            const dayTotal = appData.bookings
+                .filter(b => b.packageType === 'Day Rest')
+                .reduce((s, b) => s + Number(b.amount || 0), 0);
+            const nightTotal = appData.bookings
+                .filter(b => b.packageType === 'Night')
+                .reduce((s, b) => s + Number(b.amount || 0), 0);
+
+            document.getElementById('stat-earned').textContent = `R${earnedTotal.toFixed(2)}`;
+            document.getElementById('stat-split').textContent = `Day: R${dayTotal.toFixed(0)} • Night: R${nightTotal.toFixed(0)}`;
+            document.getElementById('stat-available').textContent = `${availableRooms.length} / ${totalRooms}`;
+            document.getElementById('stat-occupied').textContent = String(occupiedRooms.length);
+            document.getElementById('stat-prep').textContent = String(prepRooms.length);
+
+            const alertBox = document.getElementById('availability-alert');
+            const alertTitle = document.getElementById('alert-title');
+            const alertSubtitle = document.getElementById('alert-subtitle');
+
+            if (availableRooms.length > 0) {
+                const openNames = availableRooms.map(r => r.name).join(', ');
+                alertBox.className = 'rounded-2xl p-4 border bg-emerald-50 border-emerald-200 text-emerald-950 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                alertTitle.textContent = `Availability Alert: ${availableRooms.length} of ${totalRooms} Rooms Available`;
+                alertSubtitle.textContent = `Open Rooms: ${openNames} • Guest House Total Made: R${earnedTotal.toFixed(2)}`;
+            } else {
+                alertBox.className = 'rounded-2xl p-4 border bg-rose-50 border-rose-200 text-rose-950 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                alertTitle.textContent = `Availability Alert: 0 of ${totalRooms} Rooms Available`;
+                alertSubtitle.textContent = `No open rooms right now • Guest House Total Made: R${earnedTotal.toFixed(2)}`;
+            }
+
+            renderRooms();
+            renderLedger();
+        }
+
+        function renderRooms() {
+            const grid = document.getElementById('rooms-grid');
+            const filtered = appData.rooms.filter(r => currentFilter === 'All' || r.status === currentFilter);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No rooms in this filter.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(room => {
+                const isAvail = room.status === 'Available';
+                const isOcc = room.status === 'Occupied';
+                const booking = appData.bookings.find(b => b.id === room.activeBookingId);
+
+                const badgeStyle = isAvail
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : isOcc
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-slate-200 text-slate-700';
+
+                return `
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="font-bold text-base text-slate-900">${escapeHtml(room.name)}</h3>
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${badgeStyle}">${escapeHtml(room.status)}</span>
+                            </div>
+
+                            ${isOcc && booking ? `
+                                <div class="mt-3 p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-slate-700 space-y-0.5">
+                                    <p><span class="font-semibold">Guest:</span> ${escapeHtml(booking.guestName)}</p>
+                                    <p><span class="font-semibold">Package:</span> ${escapeHtml(booking.packageType)} (R${Number(booking.amount).toFixed(2)})</p>
+                                    <p><span class="font-semibold">Since:</span> ${escapeHtml(booking.checkedInAt)}</p>
+                                </div>
+                            ` : `
+                                <p class="text-xs text-slate-500 mt-2">Day Rest R150 • Night R350</p>
+                            `}
+                        </div>
+
+                        <div class="space-y-2 pt-2 border-t border-slate-100">
+                            ${isAvail
+                                ? `<button type="button" onclick="openQuickCheckIn(${room.id})"
+                                    class="w-full py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                                    Check In Guest
+                                </button>`
+                                : isOcc
+                                    ? `<button type="button" onclick="checkOutRoom(${room.id})"
+                                        class="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition">
+                                        Check Out Guest
+                                    </button>`
+                                    : `<button type="button" onclick="updateRoomStatus(${room.id}, 'Available')"
+                                        class="w-full py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                        Mark Available
+                                    </button>`
+                            }
+
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="text-[11px] font-medium text-slate-400">Status:</label>
+                                <select onchange="updateRoomStatus(${room.id}, this.value)"
+                                    class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 focus:outline-none">
+                                    <option value="Available" ${room.status === 'Available' ? 'selected' : ''}>Available</option>
+                                    <option value="Occupied" ${room.status === 'Occupied' ? 'selected' : ''}>Occupied</option>
+                                    <option value="Cleaning" ${room.status === 'Cleaning' ? 'selected' : ''}>Cleaning</option>
+                                    <option value="Maintenance" ${room.status === 'Maintenance' ? 'selected' : ''}>Maintenance</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderLedger() {
+            const tbody = document.getElementById('ledger-tbody');
+            if (appData.bookings.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No check-ins recorded yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = appData.bookings.map(b => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-bold text-slate-800">${escapeHtml(b.roomName)}</td>
+                    <td class="px-4 py-3 text-slate-700">${escapeHtml(b.guestName)}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-md font-semibold ${
+                            b.packageType === 'Night' ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700'
+                        }">${escapeHtml(b.packageType)}</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-500">${escapeHtml(b.cashierName)}</td>
+                    <td class="px-4 py-3 text-slate-500">${escapeHtml(b.checkedInAt)}</td>
+                    <td class="px-4 py-3 text-right font-bold text-emerald-700">R${Number(b.amount).toFixed(2)}</td>
+                    <td class="px-4 py-3 text-right">
+                        ${b.status === 'Active'
+                            ? `<button type="button" onclick="checkOutRoom(${b.roomId})" class="text-xs font-semibold text-indigo-600 hover:underline">Check Out</button>`
+                            : `<span class="text-slate-400">Done</span>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openQuickCheckIn(roomId = null) {
+            const available = appData.rooms.filter(r => r.status === 'Available');
+            if (available.length === 0) {
+                showToast('No available rooms right now');
+                return;
+            }
+
+            const select = document.getElementById('modal-room-select');
+            select.replaceChildren(); available.forEach(r => { const option = document.createElement('option'); option.value = String(Number(r.id)); option.textContent = String(r.name); select.appendChild(option); });
+            if (roomId) select.value = String(roomId);
+
+            document.getElementById('modal-guest-input').value = '';
+            choosePackage('Day Rest');
+
+            const modal = document.getElementById('checkin-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeCheckInModal() {
+            const modal = document.getElementById('checkin-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function choosePackage(pkg) {
+            activePackage = pkg;
+            ['Day Rest', 'Night'].forEach(name => {
+                const btn = document.getElementById(`choice-${name}`);
+                if (!btn) return;
+                btn.className = name === pkg
+                    ? 'p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-left transition'
+                    : 'p-3 rounded-xl border border-slate-200 bg-white text-left transition';
+            });
+        }
+
+        async function handleCheckIn(e) {
+            e.preventDefault();
+            const roomId = Number(document.getElementById('modal-room-select').value);
+            const guestName = document.getElementById('modal-guest-input').value.trim() || 'Guest';
+            try {
+                const result = await MutualEliteGuestHouseClient.checkIn({ roomId, guestName, packageType: activePackage, cashierName: appData.cashierName });
+                appData = result.state; closeCheckInModal(); renderAll(); showToast(result.queued ? `Saved offline • queued for sync (R${result.amount})` : `Room checked in • R${result.amount}`);
+            } catch (error) { showToast(error.message || 'Check-in failed.'); }
+        }
+
+        async function checkOutRoom(roomId) {
+            try { const result = await MutualEliteGuestHouseClient.checkOut(roomId); appData = result.state; renderAll(); showToast('Room checked out.'); }
+            catch (error) { showToast(error.message || 'Checkout failed.'); }
+        }
+
+        async function updateRoomStatus(roomId, nextStatus) {
+            try { const result = await MutualEliteGuestHouseClient.updateStatus(roomId, nextStatus); appData = result.state; renderAll(); showToast(`Room status: ${nextStatus}`); }
+            catch (error) { showToast(error.message || 'Status update failed.'); }
+        }
+
+        async function handleSaveCashier(e) {
+            e.preventDefault();
+            if (activeRole !== 'Administrator') { showToast('Administrator access required.'); return; }
+            const name = document.getElementById('cashier-name-input').value.trim();
+            if (!name) return;
+            try { const result = await MutualEliteGuestHouseClient.saveCashier(name); appData = result.state; renderAll(); showToast(`Cashier set to ${name}`); }
+            catch (error) { showToast(error.message || 'Could not save cashier.'); }
+        }
+
+        function downloadGuestHouseJson(data, filename) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a'); link.href = url; link.download = filename;
+            document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+        }
+        function exportGuestHouseBackup() {
+            if (activeRole !== 'Administrator') { showToast('Administrator access required.'); return; }
+            downloadGuestHouseJson(appData, `lastown-guesthouse-backup-${new Date().toISOString().slice(0,10)}.json`);
+            showToast('Current Guest House backup exported.');
+        }
+        function exportPreservedGuestHouseBackup() {
+            if (activeRole !== 'Administrator') { showToast('Administrator access required.'); return; }
+            const raw = localStorage.getItem('mutualelite_guesthouse_pre_cloud_backup_v1');
+            if (!raw) { showToast('No pre-cloud backup is stored on this device.'); return; }
+            try { downloadGuestHouseJson(JSON.parse(raw), `lastown-guesthouse-pre-cloud-backup-${new Date().toISOString().slice(0,10)}.json`); showToast('Pre-cloud backup exported.'); }
+            catch { showToast('The preserved backup could not be read.'); }
+        }
+
+        async function handleLegacyGuestHouseImport(event) {
+            if (activeRole !== 'Administrator') { showToast('Administrator access required.'); return; }
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                const parsed = JSON.parse(await file.text());
+                if (!Array.isArray(parsed.rooms) || !Array.isArray(parsed.bookings)) throw new Error('The selected file is not a Guest House backup.');
+                const imported = { cashierName: String(parsed.cashierName || 'Cashier 1'), rooms: parsed.rooms, bookings: parsed.bookings };
+                if (imported.rooms.length < 1 || imported.rooms.length > 100 || imported.bookings.length > 50000) throw new Error('The backup contains unsupported data.');
+                MutualEliteGuestHouseClient.writeLocal(imported);
+                appData = imported; renderAll();
+                const result = await MutualEliteGuestHouseClient.loadState();
+                appData = result.state; renderAll();
+                if (result.imported) showToast('Previous Guest House records imported to the cloud.');
+                else if (result.backupPreserved) showToast('Cloud data loaded. Export the preserved local backup from Back Office if needed.');
+                else if (result.migrationRequired) showToast('Cloud import needs an Administrator or a pristine cloud database. Local data was preserved.');
+                else if (!result.online) showToast('Backup loaded locally. Cloud import will retry when connected.');
+                else showToast('Guest House backup loaded.');
+            } catch (error) { showToast(error.message || 'Could not import Guest House backup.'); }
+            finally { event.target.value = ''; }
+        }
+
+        async function resetAllData() {
+            if (activeRole !== 'Administrator') { showToast('Administrator access required.'); return; }
+            if (!confirm('Reset all Guest House bookings and room statuses? This cannot be undone.')) return;
+            try { const result = await MutualEliteGuestHouseClient.resetAll(); appData = result.state; renderAll(); showToast('Guest House data reset.'); }
+            catch (error) { showToast(error.message || 'Reset failed.'); }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const label = document.getElementById('toast-message');
+            label.textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 2500);
+        }
+
+        (async function initialiseGuestHouse() {
+            try {
+                let session = null;
+                if (location.protocol === 'file:' && window.posApi) session = await window.posApi.getSessionUser();
+                else session = JSON.parse(localStorage.getItem('lastown_session_user') || 'null');
+                if (!session) { location.replace(location.protocol === 'file:' ? '../login.html' : '/mobile/login?app=guesthouse'); return; }
+                if (session.role !== 'Administrator' && session.role !== 'Cashier') { throw new Error('Your account cannot access Guest House.'); }
+                activeRole = session.role;
+                const result = await MutualEliteGuestHouseClient.loadState();
+                appData = result.state;
+                renderAll();
+                if (result.imported) showToast('Previous Guest House records imported to the cloud.');
+                else if (result.backupPreserved) showToast('Cloud data loaded. Export the preserved local backup from Back Office if needed.');
+                else if (result.migrationRequired) showToast('Cloud import needs an Administrator. Local records were preserved.');
+                else if (!result.online) showToast('Offline snapshot only. New changes will queue for sync.');
+            } catch (error) { showToast(error.message || 'Could not load Guest House.'); }
+        })();
+    </script>
+</body>
+</html>

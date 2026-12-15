@@ -1,0 +1,17 @@
+node_modules/
+.env
+.env.*
+!.env.example
+mutualelite.db
+mutualelite.db-wal
+mutualelite.db-shm
+dist/
+build/
+# Runtime data and secrets
+.env
+*.db
+*.db-shm
+*.db-wal
+release/
+mobile/*/android/
+node_modules/
